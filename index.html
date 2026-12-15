@@ -13,12 +13,13 @@
       if (window.__WIZBAT_OFFLINE__) return;
       var q = new URLSearchParams(location.search || '');
       var room = (q.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-      if (room) {
-        location.replace('phone.html?room=' + encodeURIComponent(room));
+      if (room || q.get('join') === '1') {
+        window.__WIZBAT_PHONE_MODE__ = true;
+        document.documentElement.style.background = '#07050f';
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css" />
+  <link id="main-stylesheet" rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">

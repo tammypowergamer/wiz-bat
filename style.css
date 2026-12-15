@@ -1653,9 +1653,23 @@ body.mobile-landing .controls-strip {
 }
 
 @media (max-width: 720px) {
+  .overlay-screen {
+    padding: 50px 10px 12px;
+    align-items: flex-start;
+  }
   .lobby-card {
-    padding: 14px 14px;
-    gap: 12px;
+    width: 100%;
+    max-height: calc(100dvh - 64px);
+    padding: 14px 12px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+  .game-title {
+    font-size: 38px;
+    letter-spacing: 4px;
+  }
+  .subtitle {
+    font-size: 12.5px;
   }
   .player-slots {
     grid-template-columns: repeat(2, 1fr);

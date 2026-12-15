@@ -1,7 +1,7 @@
 {
   "name": "WIZ-BAT — Arcane Couch & Phone Arena",
   "short_name": "WIZ-BAT",
-  "start_url": "./phone.html",
+  "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#07050f",

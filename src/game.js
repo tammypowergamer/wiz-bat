@@ -316,8 +316,12 @@ window.WizBat = window.WizBat || {};
       if (mobileBanner && !window.__WIZBAT_OFFLINE__) {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
-        if (coarse && !fine) {
+        const touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+        const narrowPhone = Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 680;
+        const isPhoneLike = (coarse && !fine) || (touchPts && narrowPhone) || (window.innerWidth <= 680);
+        if (isPhoneLike) {
           mobileBanner.classList.remove('hidden');
+          mobileBanner.style.display = 'flex';
           document.body.classList.add('mobile-landing');
         } else {
           mobileBanner.style.display = 'none';
@@ -325,7 +329,7 @@ window.WizBat = window.WizBat || {};
         }
         const goJoin = () => {
           const code = roomInput ? roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
-          location.href = code ? `phone.html?room=${encodeURIComponent(code)}` : 'phone.html';
+          location.href = code ? `?room=${encodeURIComponent(code)}` : '?join=1';
         };
         if (joinRoomBtn) joinRoomBtn.addEventListener('click', goJoin);
         if (roomInput) {
@@ -1050,7 +1054,7 @@ window.WizBat = window.WizBat || {};
             : location.pathname.endsWith('/')
             ? location.pathname
             : location.pathname + '/';
-          const joinUrl = `${location.origin}${basePath}phone.html?room=${roomCode}`;
+          const joinUrl = `${location.origin}${basePath}?room=${roomCode}`;
           this.phoneJoinUrl = joinUrl;
           if (this.ui.phoneUrlText) {
             this.ui.phoneUrlText.textContent = `Room ${roomCode} • ${joinUrl}`;
@@ -4289,7 +4293,43 @@ window.WizBat = window.WizBat || {};
     }
   }
 
+  window.WizBat.enterPhoneMode = function () {
+    const oldCss = document.getElementById('main-stylesheet');
+    const phoneCss = document.createElement('link');
+    phoneCss.rel = 'stylesheet';
+    phoneCss.href = 'phone.css';
+    document.head.appendChild(phoneCss);
+    if (oldCss) oldCss.disabled = true;
+
+    const loadClient = () => {
+      document.body.className = 'live-play';
+      document.body.innerHTML = window.WizBat.PHONE_HTML;
+      if (window.WizBat.initPhoneClient) {
+        window.WizBat.initPhoneClient();
+      }
+      if (window.WizBat.crashLog && window.WizBat.crashLog.initUI) {
+        window.WizBat.crashLog.initUI();
+      }
+    };
+
+    if (window.WizBat.initPhoneClient && window.WizBat.PHONE_HTML) {
+      loadClient();
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = 'src/phoneClient.js';
+    s.onload = loadClient;
+    s.onerror = () => {
+      document.body.innerHTML = '<div style="color:#fda4af;padding:24px;font-family:system-ui">Failed to load Phone Mode (src/phoneClient.js). Please refresh.</div>';
+    };
+    document.body.appendChild(s);
+  };
+
   window.addEventListener('DOMContentLoaded', () => {
-    window.WizBat.game = new Game();
+    if (window.__WIZBAT_PHONE_MODE__ && !window.__WIZBAT_OFFLINE__) {
+      window.WizBat.enterPhoneMode();
+    } else {
+      window.WizBat.game = new Game();
+    }
   });
 })();

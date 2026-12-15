@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07050f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WIZ-BAT — Arcane Couch Deathmatch & Wand Crafting</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Match HUD (visible during PLAYING) -->
+    <div id="hud" class="hidden">
+      <div id="hud-topbar">
+        <div id="hud-players-left" class="hud-group"></div>
+        <div id="hud-center">
+          <div id="hud-round-label">ROUND 1</div>
+          <div id="hud-timer">1:15</div>
+          <div id="hud-arena-name">The Alchemy Belfry</div>
+        </div>
+        <div id="hud-players-right" class="hud-group"></div>
+      </div>
+      <div id="kill-feed"></div>
+      <div id="hud-banner" class="hidden"></div>
+
+      <!-- Floating Sandbox Test Panel (visible only in Sandbox Mode) -->
+      <div id="sandbox-panel" class="hidden">
+        <div class="sb-header">
+          <span>🧪 SANDBOX TEST LAB</span>
+          <button id="sb-btn-collapse" class="sb-mini-btn" title="Collapse/Expand">_</button>
+        </div>
+        <div id="sb-body" class="sb-body">
+          <div class="sb-stats" id="sb-metrics">Dmg: 0 • 5s DPS: 0 • Last: 0 • Shots: 0</div>
+          <div class="sb-row">
+            <button id="sb-preset-ideal-spam" class="sb-btn accent">⚡ Ideal Spammer</button>
+            <button id="sb-preset-spam" class="sb-btn">⚡ Starter Spam</button>
+            <button id="sb-preset-melee" class="sb-btn">⚔ Melee</button>
+            <button id="sb-preset-snipe" class="sb-btn">⌖ Sniper</button>
+            <button id="sb-preset-def" class="sb-btn">⛨ Defense</button>
+            <button id="sb-preset-boom" class="sb-btn">✸ Boom</button>
+          </div>
+          <div class="sb-row">
+            <select id="sb-add-atk" class="sb-select"></select>
+            <button id="sb-btn-add-atk" class="sb-btn">+Atk</button>
+            <select id="sb-add-mod" class="sb-select"></select>
+            <button id="sb-btn-add-mod" class="sb-btn">+Mod</button>
+            <select id="sb-add-trait" class="sb-select"></select>
+            <button id="sb-btn-add-trait" class="sb-btn">+Trait</button>
+          </div>
+          <div class="sb-row">
+            <button id="sb-btn-mode" class="sb-btn">▶ SINGLE</button>
+            <button id="sb-btn-forge" class="sb-btn">🛠 Edit Forge</button>
+            <button id="sb-btn-inf-mana" class="sb-btn">∞ Mana: OFF</button>
+            <button id="sb-btn-bot-ai" class="sb-btn">🎯 Dummy: Stand</button>
+            <button id="sb-btn-reset" class="sb-btn">↺ Reset Stats</button>
+          </div>
+          <div class="sb-row">
+            <select id="sb-arena-sel" class="sb-select">
+              <option value="ziggurat">Obsidian Ziggurat</option>
+              <option value="skyfleet">Storm-Galleon Fleet</option>
+              <option value="observatory">Shattered Cosmic Ring</option>
+              <option value="cathedral">Sunken Gothic Vaults</option>
+            </select>
+            <select id="sb-bot-class" class="sb-select">
+              <option value="melee">Bot: Melee</option>
+              <option value="def">Bot: Defense</option>
+              <option value="snipe">Bot: Sniper</option>
+              <option value="boom">Bot: Explosives</option>
+              <option value="spam">Bot: Spammer</option>
+            </select>
+            <button id="sb-btn-heal" class="sb-btn">✚ Heal All</button>
+          </div>
+          <div class="sb-row">
+            <input id="sb-wand-code" class="sb-select" type="text" placeholder="WB1:single:spark_bolt|..." style="flex:1;min-width:110px;" />
+            <button id="sb-btn-export" class="sb-btn">💾 Copy Code</button>
+            <button id="sb-btn-import" class="sb-btn">📥 Load</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-right quick controls -->
+    <div id="top-controls">
+      <button id="btn-touch-toggle" class="icon-btn" title="Toggle On-Screen Touch Controls">📱</button>
+      <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+      <button id="btn-help" class="icon-btn" title="Controls & Wand Guide">?</button>
+      <button id="btn-menu" class="icon-btn hidden" title="Return to Lobby">☰</button>
+    </div>
+
+    <!-- LOBBY SCREEN -->
+    <div id="screen-lobby" class="overlay-screen">
+      <div class="lobby-card">
+        <div class="title-block">
+          <div class="title-badge">COUCH CO-OP / DEATHMATCH • NOITA-STYLE WAND CRAFTING</div>
+          <h1 class="game-title">WIZ-BAT</h1>
+          <p class="subtitle">Last-Bat-Standing Rounds • Focus-Aim Skillshots, Parries &amp; Noita Wand Crafting</p>
+        </div>
+
+        <div id="lobby-slots" class="player-slots"></div>
+
+        <div class="lobby-settings">
+          <div class="setting-pill">
+            <label for="opt-match-mode">Match Mode</label>
+            <select id="opt-match-mode">
+              <option value="lms" selected>Last Bat Standing (1 Life)</option>
+              <option value="duel">2-Life Elimination</option>
+              <option value="dm">Timed Deathmatch</option>
+              <option value="team2v2">⚔ Team 2v2 (P1+P2 vs P3+P4)</option>
+              <option value="boss">👑 Boss Raid Co-Op</option>
+              <option value="sandbox">🧪 Sandbox Testing</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-round-time">Round Timer</label>
+            <select id="opt-round-time">
+              <option value="45" selected>45 sec (Rounds)</option>
+              <option value="60">60 sec (Standard)</option>
+              <option value="90">90 sec (Chaos)</option>
+              <option value="120">120 sec (Extended)</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-rounds-to-win">Match Length</label>
+            <select id="opt-rounds-to-win">
+              <option value="3">First to 3 Wins</option>
+              <option value="5" selected>First to 5 Wins</option>
+              <option value="7">First to 7 Wins</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-chaos-wands">Mystery Wands</label>
+            <select id="opt-chaos-wands">
+              <option value="normal" selected>Contested Drops</option>
+              <option value="mayhem">PURE MAYHEM (2x)</option>
+              <option value="off">Crafted Only</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-friendly-fire">Self-Damage</label>
+            <select id="opt-friendly-fire">
+              <option value="noita" selected>Noita Chaos (Self-Hits)</option>
+              <option value="safe">Safe (No Self-Hits)</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-arena-order">Arena Rotation</label>
+            <select id="opt-arena-order">
+              <option value="shuffled" selected>Shuffled Mix</option>
+              <option value="sequential">Ordered Rotation</option>
+              <option value="ziggurat">Obsidian Ziggurat</option>
+              <option value="skyfleet">Storm-Galleon Fleet</option>
+              <option value="observatory">Shattered Cosmic Ring</option>
+              <option value="cathedral">Sunken Gothic Vaults</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-bot-difficulty">Bot AI Level</label>
+            <select id="opt-bot-difficulty">
+              <option value="easy">Easy (Chill)</option>
+              <option value="normal" selected>Normal (Fair)</option>
+              <option value="hard">Hard (Sharp)</option>
+            </select>
+          </div>
+          <div class="setting-pill">
+            <label for="opt-mutators">Round Mutators</label>
+            <select id="opt-mutators">
+              <option value="off" selected>Off (Standard)</option>
+              <option value="on">🎲 Chaos Mutators</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btn-start-match" class="primary-btn">START MATCH</button>
+          <button id="btn-quick-bot" class="secondary-btn">1P + 3 AI BOTS</button>
+          <button id="btn-quick-2p" class="secondary-btn">2P COUCH + 2 BOTS</button>
+          <button id="btn-sandbox" class="secondary-btn sandbox-btn">🧪 SANDBOX MODE</button>
+        </div>
+
+        <div id="couch-join-bar" class="couch-join-bar">
+          <div class="couch-row">
+            <span id="lobby-pad-count" class="couch-pill">🎮 Controllers: 0 detected (plug in &amp; press A/Start)</span>
+            <div class="phone-join-wrap">
+              <canvas id="phone-qr-canvas" width="76" height="76" title="Scan with phone camera to join!" style="display:none;width:76px;height:76px;border-radius:8px;border:2px solid rgba(168,85,247,0.65);background:#fff;flex-shrink:0;"></canvas>
+              <span class="phone-label">📱 Phone Join URL:</span>
+              <code id="phone-join-url" class="phone-url">Connecting...</code>
+              <button id="btn-copy-phone-url" class="mini-btn">COPY LINK</button>
+              <button id="btn-open-phone" class="mini-btn accent">TEST PHONE PAD</button>
+              <a id="btn-download-game" href="/download" download="WIZ-BAT-Offline.html" class="mini-btn download-btn" title="Download self-contained playable game to your phone via localhost">⬇ DOWNLOAD TO PHONE</a>
+            </div>
+          </div>
+          <div id="phone-badges" class="phone-badges">
+            <span class="couch-empty">No phones joined yet</span>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <div class="ctrl-box p1-border">
+            <strong>P1 Keyboard</strong>
+            <span>Move/Wall-Jump: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+            <span>Tap Shot / Hold Charge: <kbd>F</kbd> • Swap Wand: <kbd>G</kbd></span>
+            <span>Dash: <kbd>E</kbd>/<kbd>Shift</kbd> • Parry: <kbd>C</kbd>/<kbd>RMB</kbd></span>
+          </div>
+          <div class="ctrl-box p2-border">
+            <strong>P2 Keyboard</strong>
+            <span>Move/Wall-Jump: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+            <span>Tap Shot / Hold Charge: <kbd>K</kbd>/<kbd>/</kbd> • Swap Wand: <kbd>L</kbd></span>
+            <span>Dash: <kbd>J</kbd>/<kbd>RShift</kbd> • Parry: <kbd>M</kbd>/<kbd>Num3</kbd></span>
+          </div>
+          <div class="ctrl-box pad-border">
+            <strong>Controllers &amp; Phones (Up to 4)</strong>
+            <span>Gamepad: Press <kbd>A</kbd> / <kbd>Start</kbd> to Join (<kbd>B</kbd> Leave)</span>
+            <span>Phone: Open Phone Join URL on same Wi-Fi</span>
+            <span>Aim: R-Stick • Cast: <kbd>RT</kbd>/<kbd>X</kbd> • Shield: <kbd>LB</kbd></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BETWEEN-ROUND WAND FORGE SCREEN -->
+    <div id="screen-forge" class="overlay-screen hidden">
+      <div class="forge-wrapper">
+        <div class="forge-header">
+          <div>
+            <div class="forge-kicker" id="forge-round-summary">ROUND 1 COMPLETE</div>
+            <h2 class="forge-title">WAND FORGE — DRAFT &amp; SLOT A SPELL</h2>
+          </div>
+          <div class="forge-timer-box">
+            <span class="forge-timer-label">NEXT ROUND IN</span>
+            <span id="forge-timer">25</span>
+          </div>
+        </div>
+        <div class="forge-hint">
+          Option A 2-Bucket Forge: <strong>1) Choose +1 Attack or +1 Shared Mod</strong> → <strong>2) Pick Card</strong> → <strong>3) Pick Bat Trait</strong>! Toggle <strong>▶ SINGLE / ✦ VOLLEY</strong> anytime.
+        </div>
+        <div id="forge-grid" class="forge-grid"></div>
+        <div class="forge-footer">
+          <button id="btn-forge-auto-all" class="secondary-btn">⚡ AUTO-BEST ALL &amp; LAUNCH</button>
+          <button id="btn-forge-ready-all" class="primary-btn">LAUNCH NEXT ROUND NOW</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATCH VICTORY SCREEN -->
+    <div id="screen-victory" class="overlay-screen hidden">
+      <div class="victory-card">
+        <div class="crown-icon">👑</div>
+        <div class="title-badge">SUPREME ARCH-BAT</div>
+        <h2 id="victory-winner-name" class="victory-title">PLAYER 1 WINS!</h2>
+        <div id="victory-standings" class="victory-standings"></div>
+        <div class="lobby-actions">
+          <button id="btn-rematch" class="primary-btn">REMATCH (KEEP PLAYERS)</button>
+          <button id="btn-back-lobby" class="secondary-btn">BACK TO LOBBY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div id="modal-help" class="overlay-screen hidden">
+      <div class="help-card">
+        <div class="help-header">
+          <h2>HOW TO PLAY WIZ-BAT</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="btn-help-tab-guide" type="button" class="mini-btn accent">Controls &amp; Guide</button>
+            <button id="btn-help-tab-encyc" type="button" class="mini-btn">📖 Spell Encyclopedia</button>
+            <button id="btn-close-help" class="icon-btn">✕</button>
+          </div>
+        </div>
+        <div id="help-body-guide" class="help-body">
+          <div class="help-col">
+            <h3>🦇 Skill Combat &amp; Rounds</h3>
+            <ul>
+              <li><strong>Tap vs. Focus Charge:</strong> Tap Fire for a snappy shot, or <strong>Hold &amp; Release</strong> to lock a laser sightline and charge up to <strong>+55% Damage &amp; +45% Velocity</strong>!</li>
+              <li><strong>Shot-Clashing:</strong> Enemy spells collide mid-air — shoot incoming rockets &amp; sawblades out of the sky!</li>
+              <li><strong>Arcane Shield / Parry (<kbd>C</kbd>/<kbd>M</kbd>/<kbd>LB</kbd>):</strong> Time a brief golden ward (3.4s cooldown — watch the gold bar!) to <strong>reflect enemy spells</strong> at 1.5× speed &amp; damage! Upgrade Shield cooldown/window with <em>Mirror Aegis</em>, <em>Arcane Bastion</em> &amp; <em>Reflexive Ward</em>.</li>
+              <li><strong>Natural Mana Pacing:</strong> Mana naturally governs your firing cadence — no separate reload button! Draft <em>Add Mana</em> or <em>Arcane Reservoir</em> to sustain heavier builds.</li>
+              <li><strong>Build Archetypes:</strong> Pick a starting build in the Lobby (<em>Spammer, Defense, Explosives, Sniper, Melee</em>) — Wand Forge drafts lean toward your build!</li>
+              <li><strong>Jump, Small Double-Jump &amp; Wall-Jumps:</strong> Ground jump, a small mid-air <strong>Double-Jump</strong> hop, and <strong>Wall-Slide / Wall-Jumps</strong> off stone walls! Draft <em>Bat Wings</em> for brief sustained flight.</li>
+              <li><strong>Melee, AoE &amp; Status Effects:</strong> Rush in with <em>Sword Slice, Trident Poke, Runic Hammer,</em> &amp; <em>Blood Whip</em>, or control zones with <em>Firestorm Nova (Burn), Glacial Nova (Frost Slow), Venom Cloud (Poison), Chain Lightning,</em> &amp; <em>Meteor Shower</em>!</li>
+            </ul>
+          </div>
+          <div class="help-col">
+            <h3>✦ Noita-Style Wand Crafting</h3>
+            <ul>
+              <li><strong>Left-to-Right Casting:</strong> Your wand casts spells in order from slot 1 to the end, then recharges.</li>
+              <li><span class="tag-mod">Modifiers (Purple)</span> apply to the next spell block (e.g. <em>Homing + Damage+ + Magic Missile</em>).</li>
+              <li><span class="tag-multi">Multicasts (Green)</span> fire the next 2–4 spells at the same time (modifiers before them buff ALL of them!).</li>
+              <li><span class="tag-trig">Triggers (Gold)</span> cast the NEXT spell at the point of impact! Try <em>Spark Trigger → Triple Spell → Sawblades</em>!</li>
+              <li><strong>Wand Wrapping:</strong> Putting a <em>Multicast</em> or <em>Trigger</em> at the very end wraps back to Slot 1 for absurd combos!</li>
+              <li><strong>Chainsaw Trick:</strong> <em>Chainsaw</em> cuts recharge time and cast delay to make machine-gun wands!</li>
+            </ul>
+          </div>
+        </div>
+        <div id="help-body-encyc" class="help-body hidden" style="display:none;flex-direction:column;gap:10px;max-height:66vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in dependency order so index.html works over file:// and http:// -->
+  <script src="src/crashLog.js"></script>
+  <script src="src/qr.js"></script>
+  <script src="src/p2pNet.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/spells.js"></script>
+  <script src="src/wandEngine.js"></script>
+  <script src="src/arenas.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/touchControls.js"></script>
+  <script src="src/entities.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/forge.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>

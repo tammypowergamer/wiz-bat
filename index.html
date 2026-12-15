@@ -186,10 +186,11 @@
           <div class="couch-row">
             <span id="lobby-pad-count" class="couch-pill">🎮 Controllers: 0 detected (plug in &amp; press A/Start)</span>
             <div class="phone-join-wrap">
-              <canvas id="phone-qr-canvas" width="144" height="144" title="Scan with phone camera (click to enlarge!)" style="display:none;width:144px;height:144px;border-radius:10px;border:2px solid rgba(168,85,247,0.75);background:#fff;padding:4px;cursor:pointer;flex-shrink:0;"></canvas>
+              <canvas id="phone-qr-canvas" width="200" height="200" title="Scan with phone camera (click to enlarge!)" style="display:none;width:200px;height:200px;image-rendering:pixelated;border-radius:12px;border:2px solid rgba(168,85,247,0.8);background:#fff;padding:6px;cursor:pointer;flex-shrink:0;"></canvas>
               <span class="phone-label">📱 Phone Join URL:</span>
               <code id="phone-join-url" class="phone-url">Connecting...</code>
               <button id="btn-copy-phone-url" class="mini-btn">COPY LINK</button>
+              <button id="btn-big-qr" class="mini-btn" title="Show huge fullscreen QR code">🔍 BIG QR</button>
               <button id="btn-open-phone" class="mini-btn accent">TEST PHONE PAD</button>
               <a id="btn-download-game" href="/download" download="WIZ-BAT-Offline.html" class="mini-btn download-btn" title="Download self-contained playable game to your phone via localhost">⬇ DOWNLOAD TO PHONE</a>
             </div>

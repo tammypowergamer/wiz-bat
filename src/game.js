@@ -301,9 +301,41 @@ window.WizBat = window.WizBat || {};
         modal.style.display = 'flex';
       };
       const qrCanvas = document.getElementById('phone-qr-canvas');
-      if (qrCanvas) qrCanvas.addEventListener('click', openBigQR);
+      if (qrCanvas) {
+        qrCanvas.addEventListener('click', openBigQR);
+      }
       const bigQrBtn = document.getElementById('btn-big-qr');
       if (bigQrBtn) bigQrBtn.addEventListener('click', openBigQR);
+
+      // Unified device detection: show Phone Join Room prompt automatically on touch-primary devices
+      const mobileBanner = document.getElementById('mobile-join-banner');
+      const roomInput = document.getElementById('phone-room-code-input');
+      const joinRoomBtn = document.getElementById('btn-join-room-code');
+      const staySoloBtn = document.getElementById('btn-stay-solo');
+      if (mobileBanner && !window.__WIZBAT_OFFLINE__) {
+        const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+        if (coarse && !fine) {
+          mobileBanner.classList.remove('hidden');
+        } else {
+          mobileBanner.style.display = 'none';
+        }
+        const goJoin = () => {
+          const code = roomInput ? roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
+          location.href = code ? `phone.html?room=${encodeURIComponent(code)}` : 'phone.html';
+        };
+        if (joinRoomBtn) joinRoomBtn.addEventListener('click', goJoin);
+        if (roomInput) {
+          roomInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); goJoin(); }
+          });
+        }
+        if (staySoloBtn) {
+          staySoloBtn.addEventListener('click', () => {
+            mobileBanner.style.display = 'none';
+          });
+        }
+      }
 
       const openPhoneBtn = document.getElementById('btn-open-phone');
       if (openPhoneBtn) {
@@ -1309,6 +1341,7 @@ window.WizBat = window.WizBat || {};
 
       this.sendHostWS({
         type: 'frame_sync',
+        seq: (this._frameSeq = (this._frameSeq || 0) + 1),
         a: arenaIdx,
         t: +this.elapsed.toFixed(2),
         rt: Math.max(0, Math.ceil(this.roundTimer)),

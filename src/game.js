@@ -106,6 +106,7 @@ window.WizBat = window.WizBat || {};
       this.wandTelegraphs = [];
       this.floatingTexts = [];
       this.killFeed = [];
+      this.forgeChat = [];
 
       // UI refs
       this.ui = {
@@ -310,6 +311,30 @@ window.WizBat = window.WizBat || {};
           window.open(this.phoneJoinUrl || 'phone.html', '_blank', 'width=840,height=440');
         });
       }
+      const chatInput = document.getElementById('forge-chat-input');
+      const chatSend = document.getElementById('forge-chat-send');
+      const sendHostChat = (txt) => {
+        const clean = String(txt || '').trim();
+        if (!clean) return;
+        const p1 = (this.players && this.players.find((p) => !p.isBot && !p.controlScheme.startsWith('phone:'))) || (this.players && this.players[0]);
+        this.addForgeChat(p1 ? p1.name : 'Host', p1 ? p1.color : '#38bdf8', clean);
+      };
+      if (chatSend && chatInput) {
+        chatSend.addEventListener('click', () => {
+          sendHostChat(chatInput.value);
+          chatInput.value = '';
+        });
+        chatInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            sendHostChat(chatInput.value);
+            chatInput.value = '';
+          }
+        });
+      }
+      document.querySelectorAll('.forge-quick-chat').forEach((btn) => {
+        btn.addEventListener('click', () => sendHostChat(btn.dataset.msg || ''));
+      });
       const dlBtn = document.getElementById('btn-download-game');
       if (dlBtn) {
         dlBtn.addEventListener('click', (e) => {
@@ -638,6 +663,7 @@ window.WizBat = window.WizBat || {};
       this.wandTelegraphs = [];
       this.floatingTexts = [];
       this.killFeed = [];
+      this.forgeChat = [];
       this.ui.killFeed.innerHTML = '';
 
       this.resetArenaGeometry();
@@ -1180,6 +1206,14 @@ window.WizBat = window.WizBat || {};
         if (pl) this.triggerEmote(pl);
         return;
       }
+      if (act === 'forge_chat' && typeof cmd.text === 'string') {
+        const pl = this.players.find((p) => p.id === slotIdx);
+        const slot = this.lobbySlots[slotIdx];
+        const sender = pl ? pl.name : (slot ? slot.name : `P${slotIdx + 1}`);
+        const col = pl ? pl.color : (window.WizBat.PLAYER_PALETTES[slotIdx] ? window.WizBat.PLAYER_PALETTES[slotIdx].color : '#38bdf8');
+        this.addForgeChat(sender, col, cmd.text);
+        return;
+      }
 
       if (this.state === 'FORGE' && window.WizBat.forge && window.WizBat.forge.active) {
         const forge = window.WizBat.forge;
@@ -1507,6 +1541,7 @@ window.WizBat = window.WizBat || {};
         arenaName: this.arena ? this.arena.name : '',
         lobbySlots: lobbyPayload,
         forgeBySlot,
+        forgeChat: (this.forgeChat || []).slice(-12),
         victory: victoryPayload,
         players: playersPayload
       });
@@ -4091,6 +4126,36 @@ window.WizBat = window.WizBat || {};
       this.resetSandboxMetrics();
       this.updateSandboxPanel();
       this.updateHUD(true);
+    }
+
+    addForgeChat(senderName, color, rawText) {
+      const clean = String(rawText || '').replace(/[\u0000-\u001f\u007f-\u009f<>]/g, '').trim().slice(0, 80);
+      if (!clean) return;
+      this.forgeChat = this.forgeChat || [];
+      this.forgeChat.push({
+        name: String(senderName || 'Wizard').slice(0, 16),
+        color: color || '#38bdf8',
+        text: clean,
+        t: Date.now()
+      });
+      if (this.forgeChat.length > 18) this.forgeChat.splice(0, this.forgeChat.length - 18);
+      this.renderForgeChat();
+      this.broadcastPhoneHud(performance.now(), true);
+      window.WizBat.sound.playCraftClick();
+    }
+
+    renderForgeChat() {
+      const el = document.getElementById('forge-chat-log');
+      if (!el) return;
+      if (!this.forgeChat || this.forgeChat.length === 0) {
+        el.innerHTML = '<span style="color:#64748b">💬 Forge Chat — talk strats or trash-talk while building!</span>';
+        return;
+      }
+      el.innerHTML = this.forgeChat
+        .slice(-10)
+        .map((m) => `<div><strong style="color:${m.color}">${escapeHtml(m.name)}:</strong> ${escapeHtml(m.text)}</div>`)
+        .join('');
+      el.scrollTop = el.scrollHeight;
     }
 
     renderEncyclopediaIfNeeded() {

@@ -37,6 +37,8 @@ window.WizBat = window.WizBat || {};
       this.worldTransform = { ox: 0, oy: 0, scale: 1, camX: 1000, camY: 562, cw: 1280, ch: 720 };
 
       window.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) {
           e.preventDefault();
         }

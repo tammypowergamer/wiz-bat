@@ -995,7 +995,7 @@
         <button id="btn-mode" class="icon-btn" title="Switch Slot / Setup">SLOTS</button>
         <button id="btn-emote-phone" class="icon-btn" title="Pop Bat Emote">😈</button>
         <button id="btn-live-view" class="icon-btn accent" title="Toggle Live Arena View on Phone vs Blind Pad">VIEW: LIVE</button>
-        <button id="btn-pad-mode" class="icon-btn accent" title="Cycle Control Style (Hybrid / Float / 8-Way)">PAD: HYB</button>
+        <button id="btn-net-rec" class="icon-btn" title="Lag & Packet Loss Recorder">📊</button>
         <button id="btn-fs" class="icon-btn" title="Fullscreen">FULL</button>
       </div>
     </header>
@@ -1023,8 +1023,8 @@
         </div>
       </section>
 
-      <!-- Combat Touch Pad (Supports Hybrid [Arcade Move + Floating Aim], Full Float, and 8-Way Arcade) -->
-      <section id="view-combat" class="view combat-view" data-pad="hybrid">
+      <!-- Combat Touch Pad (Float-Only Dual-Zone) -->
+      <section id="view-combat" class="view combat-view" data-pad="float">
         <!-- LEFT HALF: FLOATING MOVE PAD -->
         <div class="pad-half half-float-move">
           <div class="shoulder-row">
@@ -1265,11 +1265,188 @@
       let lastAnalogSend = 0;
 
       function applyPadStyle() {
-        const mode = padStyle === 'float' || padStyle === 'arcade' ? padStyle : 'hybrid';
-        els.viewCombat.setAttribute('data-pad', mode);
-        els.btnPadMode.textContent =
-          mode === 'hybrid' ? 'PAD: HYB' : mode === 'float' ? 'PAD: FLOAT' : 'PAD: 8-WAY';
+        padStyle = 'float';
+        if (els.viewCombat) els.viewCombat.setAttribute('data-pad', 'float');
       }
+
+      // Live Lag, FPS & Packet Loss Recorder (auto-buffers last 60s of combat!)
+      const perfRec = {
+        recording: true,
+        samples: [],
+        maxSamples: 90,
+        secStart: performance.now(),
+        rafFrames: 0,
+        renderSumMs: 0,
+        renderMaxMs: 0,
+        applySumMs: 0,
+        rxCount: 0,
+        rxBytes: 0,
+        lastSeq: 0,
+        seqExpected: 0,
+        seqReceived: 0,
+        lastRxAt: 0,
+        maxGapMs: 0,
+        modal: null,
+        onFrameRx(msg, byteLen, applyMs) {
+          const now = performance.now();
+          this.rxCount++;
+          this.rxBytes += byteLen || 0;
+          this.applySumMs += applyMs || 0;
+          if (this.lastRxAt > 0) {
+            const gap = now - this.lastRxAt;
+            if (gap > this.maxGapMs) this.maxGapMs = gap;
+          }
+          this.lastRxAt = now;
+          if (typeof msg.seq === 'number' && msg.seq > 0) {
+            if (this.lastSeq > 0 && msg.seq > this.lastSeq) {
+              const delta = msg.seq - this.lastSeq;
+              if (delta < 120) {
+                this.seqExpected += delta;
+                this.seqReceived += 1;
+              }
+            } else if (this.lastSeq === 0) {
+              this.seqExpected += 1;
+              this.seqReceived += 1;
+            }
+            if (msg.seq > this.lastSeq) this.lastSeq = msg.seq;
+          }
+        },
+        onRaf(renderMs) {
+          const now = performance.now();
+          this.rafFrames++;
+          this.renderSumMs += renderMs || 0;
+          if (renderMs > this.renderMaxMs) this.renderMaxMs = renderMs;
+          const elapsed = now - this.secStart;
+          if (elapsed >= 1000) {
+            const sec = elapsed / 1000;
+            const fps = Math.round(this.rafFrames / sec);
+            const avgRender = this.rafFrames > 0 ? +(this.renderSumMs / this.rafFrames).toFixed(1) : 0;
+            const maxRender = +this.renderMaxMs.toFixed(1);
+            const avgApply = this.rxCount > 0 ? +(this.applySumMs / this.rxCount).toFixed(1) : 0;
+            const rxHz = +(this.rxCount / sec).toFixed(1);
+            const kbps = +((this.rxBytes / 1024) / sec).toFixed(1);
+            const lossPct = this.seqExpected > 0
+              ? +Math.max(0, Math.min(100, (1 - this.seqReceived / this.seqExpected) * 100)).toFixed(1)
+              : 0;
+            const sample = {
+              t: new Date().toTimeString().slice(0, 8),
+              state: hostState,
+              transport: p2pRoomCode ? 'P2P' : 'LAN',
+              fps,
+              avgRender,
+              maxRender,
+              avgApply,
+              rxHz,
+              lossPct,
+              maxGapMs: Math.round(this.maxGapMs),
+              kbps,
+              pingMs: lastPingMs || 0,
+              projs: phoneWorld.projectiles ? phoneWorld.projectiles.length : 0
+            };
+            if (this.recording && (hostState === 'PLAYING' || this.rxCount > 0)) {
+              this.samples.push(sample);
+              if (this.samples.length > this.maxSamples) this.samples.shift();
+            }
+            this.lastSample = sample;
+            this.secStart = now;
+            this.rafFrames = 0;
+            this.renderSumMs = 0;
+            this.renderMaxMs = 0;
+            this.applySumMs = 0;
+            this.rxCount = 0;
+            this.rxBytes = 0;
+            this.seqExpected = 0;
+            this.seqReceived = 0;
+            this.maxGapMs = 0;
+            if (this.modal && this.modal.style.display === 'flex') this.renderModal();
+          }
+        },
+        diagnose() {
+          const list = this.samples.slice(-15);
+          if (list.length === 0) return 'Play a few seconds of a match to collect samples.';
+          const avgFps = list.reduce((a, s) => a + s.fps, 0) / list.length;
+          const avgRen = list.reduce((a, s) => a + s.avgRender, 0) / list.length;
+          const avgLoss = list.reduce((a, s) => a + s.lossPct, 0) / list.length;
+          const maxGap = Math.max(...list.map((s) => s.maxGapMs));
+          const avgPing = list.reduce((a, s) => a + s.pingMs, 0) / list.length;
+          const reasons = [];
+          if (avgFps < 40 || avgRen > 15) reasons.push(`GPU/Canvas slow (${avgFps.toFixed(0)} FPS, ${avgRen.toFixed(1)}ms render)`);
+          if (avgLoss > 5 || maxGap > 180) reasons.push(`Network packet loss/stalls (${avgLoss.toFixed(1)}% loss, ${maxGap}ms max gap)`);
+          if (avgPing > 90) reasons.push(`High RTT ping (${avgPing.toFixed(0)}ms)`);
+          return reasons.length ? 'LIKELY CAUSE: ' + reasons.join(' + ') : `LOOKING SMOOTH (${avgFps.toFixed(0)} FPS, ${avgPing.toFixed(0)}ms ping, ${avgLoss.toFixed(1)}% loss)`;
+        },
+        formatReport() {
+          const head = [
+            `WIZ-BAT Lag & Packet Report (${new Date().toISOString()})`,
+            `Transport: ${p2pRoomCode ? 'P2P WebRTC (Room ' + p2pRoomCode + ')' : 'LAN WebSocket'} | Screen: ${window.innerWidth}x${window.innerHeight} | DPR: ${window.devicePixelRatio || 1}`,
+            `Diagnosis: ${this.diagnose()}`,
+            `Time     | FPS | Ren(avg/max) | Apply | RxHz | Loss% | MaxGap | KB/s | Ping | Projs`
+          ];
+          const rows = this.samples.map((s) =>
+            `${s.t} | ${String(s.fps).padStart(3)} | ${String(s.avgRender).padStart(4)}/${String(s.maxRender).padEnd(4)}ms | ${String(s.avgApply).padStart(4)}m | ${String(s.rxHz).padStart(4)} | ${String(s.lossPct).padStart(4)}% | ${String(s.maxGapMs).padStart(4)}ms | ${String(s.kbps).padStart(4)} | ${String(s.pingMs).padStart(3)}m | ${s.projs}`
+          );
+          return head.concat(rows).join('\n');
+        },
+        open() {
+          if (!this.modal) {
+            const m = document.createElement('div');
+            m.id = 'net-rec-modal';
+            m.style.cssText = 'display:none;position:fixed;inset:0;z-index:9995;background:rgba(6,4,16,0.9);align-items:center;justify-content:center;padding:12px;';
+            m.innerHTML = `
+              <div style="width:min(740px,96vw);max-height:88vh;background:#0f172a;border:1.5px solid #38bdf8;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;color:#f8fafc;font-family:system-ui,sans-serif;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;color:#7dd3fc;">📊 Lag &amp; Packet Loss Recorder</strong>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    <button type="button" id="nr-toggle" class="icon-btn accent">⏺ Recording</button>
+                    <button type="button" id="nr-copy" class="icon-btn" style="border-color:#38bdf8;color:#e0f2fe">📋 Copy Report</button>
+                    <button type="button" id="nr-dl" class="icon-btn" style="border-color:#4ade80;color:#dcfce7">⬇ .txt</button>
+                    <button type="button" id="nr-clear" class="icon-btn" style="border-color:#f59e0b;color:#fef3c7">🗑 Clear</button>
+                    <button type="button" id="nr-close" class="icon-btn">✕</button>
+                  </div>
+                </div>
+                <div id="nr-diag" style="font-size:11.5px;font-weight:800;color:#fde047;background:#020617;padding:6px 8px;border-radius:8px;border:1px solid #1e293b;"></div>
+                <pre id="nr-body" style="flex:1;overflow:auto;margin:0;padding:8px;border-radius:8px;background:#020617;border:1px solid #1e293b;font-size:10.5px;line-height:1.4;white-space:pre;color:#e2e8f0;max-height:58vh;"></pre>
+              </div>
+            `;
+            document.body.appendChild(m);
+            this.modal = m;
+            m.querySelector('#nr-close').addEventListener('click', () => { m.style.display = 'none'; });
+            m.querySelector('#nr-toggle').addEventListener('click', () => {
+              this.recording = !this.recording;
+              this.renderModal();
+            });
+            m.querySelector('#nr-clear').addEventListener('click', () => {
+              this.samples = [];
+              this.renderModal();
+            });
+            m.querySelector('#nr-copy').addEventListener('click', () => {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(this.formatReport()).catch(() => {});
+              }
+            });
+            m.querySelector('#nr-dl').addEventListener('click', () => {
+              const blob = new Blob([this.formatReport()], { type: 'text/plain;charset=utf-8' });
+              const u = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = u;
+              a.download = `wizbat-perf-${Date.now()}.txt`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
+            });
+          }
+          this.modal.style.display = 'flex';
+          this.renderModal();
+        },
+        renderModal() {
+          if (!this.modal) return;
+          const tog = this.modal.querySelector('#nr-toggle');
+          const diag = this.modal.querySelector('#nr-diag');
+          const body = this.modal.querySelector('#nr-body');
+          if (tog) tog.textContent = this.recording ? '⏹ Pause Rec' : '⏺ Resume Rec';
+          if (diag) diag.textContent = this.diagnose();
+          if (body) body.textContent = this.formatReport();
+        }
+      };
 
       function applyLiveView() {
         document.body.classList.toggle('live-play', !!liveViewEnabled);
@@ -1865,11 +2042,15 @@
               }
             }
             updatePhoneCamera(dt);
+            const tRen0 = performance.now();
             phoneRenderer.render(phoneWorld);
             if (hostState === 'PLAYING') {
               drawPhoneAimPreview(phoneRenderer.ctx);
               drawRadarArrows(phoneRenderer.ctx);
             }
+            perfRec.onRaf(performance.now() - tRen0);
+          } else {
+            perfRec.onRaf(0);
           }
           if (hostState === 'FORGE') {
             pfPreview.stepAndDraw(dt);
@@ -2266,7 +2447,11 @@
               updateViewFromGameState();
             }
           } else if (msg.type === 'frame_sync') {
-            if (liveViewEnabled) applyFrameSync(msg);
+            if (liveViewEnabled) {
+              const tApp0 = performance.now();
+              applyFrameSync(msg);
+              perfRec.onFrameRx(msg, ev.data ? ev.data.length : 0, performance.now() - tApp0);
+            }
           } else if (msg.type === 'hud_sync') {
             hostState = msg.gameState || 'LOBBY';
             if (msg.lobbySlots) renderPhoneRoster(msg.lobbySlots);
@@ -2441,11 +2626,8 @@
         applyLiveView();
       });
 
-      els.btnPadMode.addEventListener('click', () => {
-        padStyle = padStyle === 'hybrid' ? 'float' : padStyle === 'float' ? 'arcade' : 'hybrid';
-        localStorage.setItem(STORAGE_PAD_MODE, padStyle);
-        applyPadStyle();
-      });
+      const netRecBtn = document.getElementById('btn-net-rec');
+      if (netRecBtn) netRecBtn.addEventListener('click', () => perfRec.open());
 
       els.btnMode.addEventListener('click', () => {
         forceSetupView = !forceSetupView;
@@ -2459,13 +2641,32 @@
         els.btnRotate.textContent = isRotated ? '↺' : '↻';
       });
 
-      els.btnFs.addEventListener('click', async () => {
+      async function enterFullscreenLandscape() {
         try {
           if (!document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (req) await req.call(el);
             if (screen.orientation && screen.orientation.lock) {
               screen.orientation.lock('landscape').catch(() => {});
             }
+          }
+        } catch (_) {}
+      }
+
+      // Default to Fullscreen automatically on first touch/tap!
+      let autoFsDone = false;
+      const tryAutoFs = () => {
+        if (autoFsDone) return;
+        autoFsDone = true;
+        enterFullscreenLandscape();
+      };
+      window.addEventListener('pointerdown', tryAutoFs, { once: true, passive: true });
+
+      els.btnFs.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await enterFullscreenLandscape();
           } else {
             await document.exitFullscreen();
           }

@@ -70,12 +70,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 5px 8px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 4px 10px;
-      min-height: 40px;
+      padding: 4px 8px;
+      min-height: 38px;
       flex-shrink: 0;
     }
 
@@ -174,8 +175,16 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
+      flex-shrink: 1;
+      max-width: 100%;
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 4px 6px; gap: 4px; }
+      .bars-mini { min-width: 110px; max-width: 165px; gap: 6px; }
+      .top-actions .icon-btn { padding: 4px 6px; font-size: 10px; }
     }
 
     .icon-btn {
@@ -982,11 +991,11 @@
       </span>
 
       <div class="top-actions">
+        <button id="btn-rotate" class="icon-btn accent" title="Rotate Sideways">↻</button>
+        <button id="btn-mode" class="icon-btn" title="Switch Slot / Setup">SLOTS</button>
         <button id="btn-emote-phone" class="icon-btn" title="Pop Bat Emote">😈</button>
         <button id="btn-live-view" class="icon-btn accent" title="Toggle Live Arena View on Phone vs Blind Pad">VIEW: LIVE</button>
         <button id="btn-pad-mode" class="icon-btn accent" title="Cycle Control Style (Hybrid / Float / 8-Way)">PAD: HYB</button>
-        <button id="btn-mode" class="icon-btn" title="Switch Slot / Setup">SLOTS</button>
-        <button id="btn-rotate" class="icon-btn" title="Rotate Sideways">↻</button>
         <button id="btn-fs" class="icon-btn" title="Fullscreen">FULL</button>
       </div>
     </header>
@@ -1093,6 +1102,15 @@
         </div>
         <canvas id="pf-fire-preview" width="480" height="72" style="display:none;flex-shrink:0;width:100%;max-width:540px;height:72px;border-radius:10px;border:1px solid rgba(168,85,247,0.42);background:#090617;margin:0 auto;touch-action:none;"></canvas>
         <div id="forge-interactive" class="forge-interactive"></div>
+        <div id="pf-chat-bar" style="flex-shrink:0;display:flex;flex-direction:column;gap:4px;background:rgba(9,12,24,0.85);border:1px solid rgba(148,163,184,0.28);border-radius:10px;padding:5px 7px;">
+          <div id="pf-chat-log" style="max-height:34px;overflow-y:auto;font-size:10.5px;line-height:1.3;color:#cbd5e1;">
+            <span style="color:#64748b">💬 Forge Chat...</span>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <input id="pf-chat-input" type="text" maxlength="80" placeholder="Chat in Forge..." style="flex:1;min-width:0;background:#070a14;border:1px solid rgba(148,163,184,0.35);border-radius:7px;color:#f8fafc;padding:4px 7px;font-size:11px;outline:none;" />
+            <button id="pf-chat-send" type="button" class="icon-btn accent" style="padding:4px 9px;font-size:10.5px;">SEND</button>
+          </div>
+        </div>
         <div id="forge-fallback-grid" class="forge-grid">
           <div class="dpad">
             <div class="dpad-empty"></div>
@@ -2322,6 +2340,7 @@
             }
             if (hostState === 'FORGE' || hostState === 'VICTORY') {
               renderPhoneForgeOrVictory(msg);
+              if (Array.isArray(msg.forgeChat)) renderPhoneForgeChat(msg.forgeChat);
             } else {
               lastForgeSig = '';
             }
@@ -2380,6 +2399,39 @@
         }
         sendCmd('start_match');
       });
+
+      const pfChatInput = document.getElementById('pf-chat-input');
+      const pfChatSend = document.getElementById('pf-chat-send');
+      const pfChatLog = document.getElementById('pf-chat-log');
+      let lastChatSig = '';
+      function sendPhoneForgeChat() {
+        if (!pfChatInput) return;
+        const txt = (pfChatInput.value || '').trim().slice(0, 80);
+        if (!txt) return;
+        sendCmd('forge_chat', { text: txt });
+        pfChatInput.value = '';
+      }
+      if (pfChatSend) pfChatSend.addEventListener('click', sendPhoneForgeChat);
+      if (pfChatInput) {
+        pfChatInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); sendPhoneForgeChat(); }
+        });
+      }
+      function renderPhoneForgeChat(list) {
+        if (!pfChatLog || !Array.isArray(list)) return;
+        const sig = JSON.stringify(list);
+        if (sig === lastChatSig) return;
+        lastChatSig = sig;
+        if (list.length === 0) {
+          pfChatLog.innerHTML = '<span style="color:#64748b">💬 Forge Chat...</span>';
+          return;
+        }
+        pfChatLog.innerHTML = list
+          .slice(-6)
+          .map((m) => `<div><strong style="color:${m.color || '#38bdf8'}">${escHtml(m.name)}:</strong> ${escHtml(m.text)}</div>`)
+          .join('');
+        pfChatLog.scrollTop = pfChatLog.scrollHeight;
+      }
 
       const emotePhoneBtn = document.getElementById('btn-emote-phone');
       if (emotePhoneBtn) emotePhoneBtn.addEventListener('click', () => sendCmd('emote'));

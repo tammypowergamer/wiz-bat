@@ -240,6 +240,18 @@
           Option A 2-Bucket Forge: <strong>1) Choose +1 Attack or +1 Shared Mod</strong> → <strong>2) Pick Card</strong> → <strong>3) Pick Bat Trait</strong>! Toggle <strong>▶ SINGLE / ✦ VOLLEY</strong> anytime.
         </div>
         <div id="forge-grid" class="forge-grid"></div>
+        <div id="forge-chat-bar" style="display:flex;flex-direction:column;gap:5px;background:rgba(10,13,26,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:12px;padding:7px 10px;">
+          <div id="forge-chat-log" style="max-height:54px;overflow-y:auto;font-size:11.5px;line-height:1.35;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;">
+            <span style="color:#64748b">💬 Forge Chat — talk strats or trash-talk while building!</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="forge-chat-input" type="text" maxlength="80" placeholder="Type a message (Enter to send)..." style="flex:1;background:#070a14;border:1px solid rgba(148,163,184,0.35);border-radius:8px;color:#f8fafc;padding:5px 9px;font-size:12px;outline:none;" />
+            <button id="forge-chat-send" type="button" class="mini-btn accent">SEND</button>
+            <button type="button" class="mini-btn forge-quick-chat" data-msg="GL! 🦇">GL!</button>
+            <button type="button" class="mini-btn forge-quick-chat" data-msg="Ready? ⚡">Ready?</button>
+            <button type="button" class="mini-btn forge-quick-chat" data-msg="Watch out 😈">😈</button>
+          </div>
+        </div>
         <div class="forge-footer">
           <button id="btn-forge-auto-all" class="secondary-btn">⚡ AUTO-BEST ALL &amp; LAUNCH</button>
           <button id="btn-forge-ready-all" class="primary-btn">LAUNCH NEXT ROUND NOW</button>

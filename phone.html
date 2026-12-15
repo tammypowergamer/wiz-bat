@@ -732,6 +732,16 @@
       pointer-events: none;
       background: #07050f;
     }
+    #phone-canvas.rotated {
+      top: 50%;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      width: 100dvh;
+      height: 100dvw;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+    }
     body.live-play #phone-canvas { display: block; }
     body.live-play .app {
       position: relative;
@@ -2271,9 +2281,16 @@
         if (lBtn) lBtn.addEventListener('click', () => sendCmd('forge_launch_all'));
       }
 
+      function applyRotationState() {
+        els.app.classList.toggle('rotated', isRotated);
+        if (els.phoneCanvas) els.phoneCanvas.classList.toggle('rotated', isRotated);
+        els.btnRotate.textContent = isRotated ? '↺' : '↻';
+        if (phoneRenderer) phoneRenderer.resize();
+      }
+
       function updateRotation() {
         const portrait = window.innerHeight > window.innerWidth * 1.05;
-        const touchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const touchDevice = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0);
         if (!portrait) {
           isRotated = false;
         } else if (manualRotateOverride !== null) {
@@ -2281,13 +2298,15 @@
         } else {
           isRotated = touchDevice;
         }
-        els.app.classList.toggle('rotated', isRotated);
-        els.btnRotate.textContent = isRotated ? '↺' : '↻';
+        applyRotationState();
       }
 
       window.addEventListener('resize', () => {
         updateRotation();
-        if (phoneRenderer) phoneRenderer.resize();
+      });
+      document.addEventListener('fullscreenchange', () => {
+        updateRotation();
+        if (els.btnFs) els.btnFs.textContent = document.fullscreenElement ? 'EXIT' : 'FULL';
       });
       updateRotation();
       applyPadStyle();
@@ -2635,10 +2654,18 @@
       });
 
       els.btnRotate.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          enterFullscreenLandscape();
+        }
+        const portrait = window.innerHeight > window.innerWidth * 1.05;
+        if (!portrait && screen.orientation && screen.orientation.lock) {
+          const next = (screen.orientation.type || '').includes('secondary') ? 'landscape-primary' : 'landscape-secondary';
+          screen.orientation.lock(next).catch(() => {});
+          return;
+        }
         manualRotateOverride = !isRotated;
         isRotated = manualRotateOverride;
-        els.app.classList.toggle('rotated', isRotated);
-        els.btnRotate.textContent = isRotated ? '↺' : '↻';
+        applyRotationState();
       });
 
       async function enterFullscreenLandscape() {
@@ -2647,11 +2674,12 @@
             const el = document.documentElement;
             const req = el.requestFullscreen || el.webkitRequestFullscreen;
             if (req) await req.call(el);
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('landscape').catch(() => {});
-            }
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
           }
         } catch (_) {}
+        updateRotation();
       }
 
       // Default to Fullscreen automatically on first touch/tap!

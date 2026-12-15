@@ -192,23 +192,27 @@ window.WizBat = window.WizBat || {};
     return { size, mod };
   }
 
-  function renderQRToCanvas(canvas, text, pxSize = 96) {
+  function renderQRToCanvas(canvas, text, pxSize = 200) {
     if (!canvas || !text) return;
     const { size, mod } = encodeQR(text);
-    const quiet = 2;
+    const quiet = 3;
     const total = size + quiet * 2;
+    // Exact integer pixels per module so phone cameras scan instantly with zero sub-pixel blur!
+    const cell = Math.max(2, Math.floor(pxSize / total));
+    const drawSize = cell * total;
+    const pad = Math.floor((pxSize - drawSize) / 2);
     canvas.width = pxSize;
     canvas.height = pxSize;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, pxSize, pxSize);
-    const cell = pxSize / total;
-    ctx.fillStyle = '#090617';
+    ctx.fillStyle = '#000000';
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         if (mod[r][c] === 1) {
-          ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+          ctx.fillRect(pad + (c + quiet) * cell, pad + (r + quiet) * cell, cell, cell);
         }
       }
     }

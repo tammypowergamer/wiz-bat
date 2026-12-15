@@ -275,33 +275,34 @@ window.WizBat = window.WizBat || {};
         });
       }
 
+      const openBigQR = () => {
+        if (!this.phoneJoinUrl || !window.WizBat.renderQRToCanvas) return;
+        let modal = document.getElementById('qr-zoom-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'qr-zoom-modal';
+          modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(6,4,16,0.9);display:flex;align-items:center;justify-content:center;cursor:pointer;';
+          modal.innerHTML = `
+            <div style="background:#0f172a;border:2px solid #a855f7;border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:92vw;">
+              <div style="font-size:17px;font-weight:900;color:#fde047;letter-spacing:0.6px;">📱 SCAN TO JOIN WIZ-BAT</div>
+              <canvas id="qr-zoom-canvas" width="360" height="360" style="width:min(360px,78vw);height:min(360px,78vw);image-rendering:pixelated;border-radius:12px;background:#fff;padding:10px;"></canvas>
+              <code id="qr-zoom-url" style="font-size:12.5px;color:#7dd3fc;word-break:break-all;text-align:center;"></code>
+              <div style="font-size:11px;color:#94a3b8;">Click anywhere to close</div>
+            </div>
+          `;
+          modal.addEventListener('click', () => { modal.style.display = 'none'; });
+          document.body.appendChild(modal);
+        }
+        const zc = document.getElementById('qr-zoom-canvas');
+        const zu = document.getElementById('qr-zoom-url');
+        if (zc) window.WizBat.renderQRToCanvas(zc, this.phoneJoinUrl, 360);
+        if (zu) zu.textContent = this.phoneJoinUrl;
+        modal.style.display = 'flex';
+      };
       const qrCanvas = document.getElementById('phone-qr-canvas');
-      if (qrCanvas) {
-        qrCanvas.addEventListener('click', () => {
-          if (!this.phoneJoinUrl || !window.WizBat.renderQRToCanvas) return;
-          let modal = document.getElementById('qr-zoom-modal');
-          if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'qr-zoom-modal';
-            modal.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(6,4,16,0.88);display:flex;align-items:center;justify-content:center;cursor:pointer;';
-            modal.innerHTML = `
-              <div style="background:#0f172a;border:2px solid #a855f7;border-radius:18px;padding:20px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:92vw;">
-                <div style="font-size:15px;font-weight:900;color:#fde047;letter-spacing:0.6px;">📱 SCAN TO JOIN WIZ-BAT</div>
-                <canvas id="qr-zoom-canvas" width="280" height="280" style="width:280px;height:280px;border-radius:12px;background:#fff;padding:8px;"></canvas>
-                <code id="qr-zoom-url" style="font-size:12px;color:#7dd3fc;word-break:break-all;text-align:center;"></code>
-                <div style="font-size:11px;color:#94a3b8;">Click anywhere to close</div>
-              </div>
-            `;
-            modal.addEventListener('click', () => { modal.style.display = 'none'; });
-            document.body.appendChild(modal);
-          }
-          const zc = document.getElementById('qr-zoom-canvas');
-          const zu = document.getElementById('qr-zoom-url');
-          if (zc) window.WizBat.renderQRToCanvas(zc, this.phoneJoinUrl, 280);
-          if (zu) zu.textContent = this.phoneJoinUrl;
-          modal.style.display = 'flex';
-        });
-      }
+      if (qrCanvas) qrCanvas.addEventListener('click', openBigQR);
+      const bigQrBtn = document.getElementById('btn-big-qr');
+      if (bigQrBtn) bigQrBtn.addEventListener('click', openBigQR);
 
       const openPhoneBtn = document.getElementById('btn-open-phone');
       if (openPhoneBtn) {
@@ -980,7 +981,7 @@ window.WizBat = window.WizBat || {};
           const qrCanvas = document.getElementById('phone-qr-canvas');
           if (qrCanvas && window.WizBat.renderQRToCanvas) {
             qrCanvas.style.display = 'block';
-            window.WizBat.renderQRToCanvas(qrCanvas, joinUrl, 144);
+            window.WizBat.renderQRToCanvas(qrCanvas, joinUrl, 200);
           }
         });
         wireHostSocket(bridge);
@@ -1002,7 +1003,7 @@ window.WizBat = window.WizBat || {};
           const qrCanvas = document.getElementById('phone-qr-canvas');
           if (qrCanvas && window.WizBat.renderQRToCanvas && bestUrl) {
             qrCanvas.style.display = 'block';
-            window.WizBat.renderQRToCanvas(qrCanvas, bestUrl, 144);
+            window.WizBat.renderQRToCanvas(qrCanvas, bestUrl, 200);
           }
           if (Array.isArray(info.phones)) {
             this.connectedPhones = info.phones;

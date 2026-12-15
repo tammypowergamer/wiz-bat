@@ -60,7 +60,7 @@
       left: 50%;
       width: 100dvh;
       height: 100dvw;
-      padding: 6px 10px;
+      padding: max(8px, env(safe-area-inset-right, 8px)) max(14px, env(safe-area-inset-bottom, 14px)) max(8px, env(safe-area-inset-left, 8px)) max(14px, env(safe-area-inset-top, 14px));
       transform: translate(-50%, -50%) rotate(90deg);
       transform-origin: center center;
     }
@@ -1001,7 +1001,7 @@
       </span>
 
       <div class="top-actions">
-        <button id="btn-rotate" class="icon-btn accent" title="Rotate Sideways">↻</button>
+        <button id="btn-rotate" class="icon-btn accent" title="Turn / Rotate Screen">↻ TURN</button>
         <button id="btn-mode" class="icon-btn" title="Switch Slot / Setup">SLOTS</button>
         <button id="btn-emote-phone" class="icon-btn" title="Pop Bat Emote">😈</button>
         <button id="btn-live-view" class="icon-btn accent" title="Toggle Live Arena View on Phone vs Blind Pad">VIEW: LIVE</button>
@@ -2284,7 +2284,7 @@
       function applyRotationState() {
         els.app.classList.toggle('rotated', isRotated);
         if (els.phoneCanvas) els.phoneCanvas.classList.toggle('rotated', isRotated);
-        els.btnRotate.textContent = isRotated ? '↺' : '↻';
+        els.btnRotate.textContent = isRotated ? '↺ TURN' : '↻ TURN';
         if (phoneRenderer) phoneRenderer.resize();
       }
 

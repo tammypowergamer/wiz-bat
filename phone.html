@@ -2203,7 +2203,9 @@
         els.connText.textContent = p2pRoomCode ? `Room ${p2pRoomCode}...` : 'Connecting';
 
         if (p2pRoomCode && window.WizBat.PeerPhoneSocket) {
-          ws = new window.WizBat.PeerPhoneSocket(p2pRoomCode);
+          ws = new window.WizBat.PeerPhoneSocket(p2pRoomCode, (st) => {
+            if (els.connText) els.connText.textContent = st;
+          });
         } else {
           const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
           const url = proto + '//' + location.host + '/ws';

@@ -307,18 +307,21 @@ window.WizBat = window.WizBat || {};
       const bigQrBtn = document.getElementById('btn-big-qr');
       if (bigQrBtn) bigQrBtn.addEventListener('click', openBigQR);
 
-      // Unified device detection: show Phone Join Room prompt automatically on touch-primary devices
+      // Unified device detection: show clean mobile landing screen automatically on touch-primary phones
       const mobileBanner = document.getElementById('mobile-join-banner');
       const roomInput = document.getElementById('phone-room-code-input');
       const joinRoomBtn = document.getElementById('btn-join-room-code');
+      const mobileSoloBtn = document.getElementById('btn-mobile-quick-solo');
       const staySoloBtn = document.getElementById('btn-stay-solo');
       if (mobileBanner && !window.__WIZBAT_OFFLINE__) {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
         if (coarse && !fine) {
           mobileBanner.classList.remove('hidden');
+          document.body.classList.add('mobile-landing');
         } else {
           mobileBanner.style.display = 'none';
+          document.body.classList.remove('mobile-landing');
         }
         const goJoin = () => {
           const code = roomInput ? roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
@@ -330,8 +333,19 @@ window.WizBat = window.WizBat || {};
             if (e.key === 'Enter') { e.preventDefault(); goJoin(); }
           });
         }
+        if (mobileSoloBtn) {
+          mobileSoloBtn.addEventListener('click', () => {
+            document.body.classList.remove('mobile-landing');
+            this.lobbySlots[0].mode = 'kb1';
+            this.lobbySlots[1].mode = 'bot';
+            this.lobbySlots[2].mode = 'bot';
+            this.lobbySlots[3].mode = 'bot';
+            this.startMatch();
+          });
+        }
         if (staySoloBtn) {
           staySoloBtn.addEventListener('click', () => {
+            document.body.classList.remove('mobile-landing');
             mobileBanner.style.display = 'none';
           });
         }

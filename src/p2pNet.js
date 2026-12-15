@@ -6,6 +6,17 @@ window.WizBat = window.WizBat || {};
   const PEERJS_CDN = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const ROOM_PREFIX = 'wizbat-room-';
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PEER_CONFIG = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ]
+    }
+  };
 
   function loadPeerJS() {
     if (window.Peer) return Promise.resolve(window.Peer);
@@ -54,7 +65,7 @@ window.WizBat = window.WizBat || {};
     init() {
       loadPeerJS()
         .then((Peer) => {
-          const peer = new Peer(ROOM_PREFIX + this.roomCode, { debug: 0 });
+          const peer = new Peer(ROOM_PREFIX + this.roomCode, PEER_CONFIG);
           this.peer = peer;
           peer.on('open', () => {
             this.readyState = 1;
@@ -62,9 +73,11 @@ window.WizBat = window.WizBat || {};
             if (this.onopen) this.onopen();
           });
           peer.on('connection', (conn) => this.attachPhoneConn(conn));
+          peer.on('disconnected', () => {
+            try { peer.reconnect(); } catch (_) {}
+          });
           peer.on('error', (err) => {
             if (err && err.type === 'unavailable-id') {
-              // Retry once with a fresh room code
               this.roomCode = makeRoomCode();
               try { peer.destroy(); } catch (_) {}
               this.init();
@@ -98,11 +111,24 @@ window.WizBat = window.WizBat || {};
 
     attachPhoneConn(conn) {
       let phoneId = null;
-      const sendToPhone = (obj) => {
-        if (conn && conn.open) {
-          try { conn.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); } catch (_) {}
+      const pendingOut = [];
+      const flushOut = () => {
+        if (!conn || !conn.open) return;
+        while (pendingOut.length > 0) {
+          const item = pendingOut.shift();
+          try { conn.send(item); } catch (_) {}
         }
       };
+      const sendToPhone = (obj) => {
+        const str = typeof obj === 'string' ? obj : JSON.stringify(obj);
+        if (conn && conn.open) {
+          try { conn.send(str); } catch (_) {}
+        } else if (pendingOut.length < 20) {
+          pendingOut.push(str);
+        }
+      };
+
+      conn.on('open', flushOut);
 
       conn.on('data', (raw) => {
         let msg = null;
@@ -127,6 +153,7 @@ window.WizBat = window.WizBat || {};
           const info = {
             id: phoneId,
             conn,
+            sendToPhone,
             slotIdx: desired,
             name: sanitizeName(msg.name, `Phone ${phoneId.slice(1)}`)
           };
@@ -175,9 +202,9 @@ window.WizBat = window.WizBat || {};
       }
       if (msg.type === 'assign_slot') {
         const p = this.phones.get(msg.phoneId);
-        if (p && p.conn && p.conn.open) {
+        if (p) {
           p.slotIdx = msg.slotIdx;
-          try { p.conn.send(JSON.stringify({ type: 'slot_assigned', slotIdx: msg.slotIdx })); } catch (_) {}
+          p.sendToPhone({ type: 'slot_assigned', slotIdx: msg.slotIdx });
         }
         return;
       }
@@ -202,14 +229,16 @@ window.WizBat = window.WizBat || {};
 
   // Phone-side WebSocket-compatible socket backed by a PeerJS DataChannel
   class PeerPhoneSocket {
-    constructor(roomCode) {
+    constructor(roomCode, onStatus) {
       this.roomCode = String(roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       this.readyState = 0;
       this.onopen = null;
       this.onmessage = null;
       this.onclose = null;
+      this._onStatus = onStatus || null;
       this.peer = null;
       this.conn = null;
+      this._watchdog = null;
       this.init();
     }
 
@@ -217,19 +246,49 @@ window.WizBat = window.WizBat || {};
       return this.conn && this.conn.dataChannel ? (this.conn.dataChannel.bufferedAmount || 0) : 0;
     }
 
+    setStatus(txt) {
+      if (this._onStatus) {
+        try { this._onStatus(txt); } catch (_) {}
+      }
+    }
+
+    failAndClose(reason) {
+      if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }
+      if (reason && window.WizBat && window.WizBat.crashLog) {
+        window.WizBat.crashLog.record('p2p.phone', reason);
+      }
+      if (this.readyState !== 3) {
+        this.readyState = 3;
+        if (this.conn) try { this.conn.close(); } catch (_) {}
+        if (this.peer) try { this.peer.destroy(); } catch (_) {}
+        if (this.onclose) this.onclose();
+      }
+    }
+
     init() {
       if (!this.roomCode) {
-        setTimeout(() => { this.readyState = 3; if (this.onclose) this.onclose(); }, 100);
+        setTimeout(() => this.failAndClose(), 100);
         return;
       }
+      this.setStatus(`P2P ${this.roomCode}...`);
+      // Watchdog: if ICE/signaling hangs for 10s, retry cleanly instead of sticking forever
+      this._watchdog = setTimeout(() => {
+        if (this.readyState === 0) {
+          this.setStatus('P2P Retry...');
+          this.failAndClose('P2P connect timeout for room ' + this.roomCode);
+        }
+      }, 10000);
+
       loadPeerJS()
         .then((Peer) => {
-          const peer = new Peer({ debug: 0 });
+          const peer = new Peer(PEER_CONFIG);
           this.peer = peer;
           peer.on('open', () => {
-            const conn = peer.connect(ROOM_PREFIX + this.roomCode, { serialization: 'none' });
+            this.setStatus(`Linking ${this.roomCode}...`);
+            const conn = peer.connect(ROOM_PREFIX + this.roomCode, { serialization: 'json', reliable: true });
             this.conn = conn;
             conn.on('open', () => {
+              if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }
               this.readyState = 1;
               if (this.onopen) this.onopen();
             });
@@ -237,25 +296,15 @@ window.WizBat = window.WizBat || {};
               const str = typeof raw === 'string' ? raw : JSON.stringify(raw);
               if (this.onmessage) this.onmessage({ data: str });
             });
-            const handleClose = () => {
-              if (this.readyState !== 3) {
-                this.readyState = 3;
-                if (this.onclose) this.onclose();
-              }
-            };
-            conn.on('close', handleClose);
-            conn.on('error', handleClose);
+            conn.on('close', () => this.failAndClose());
+            conn.on('error', (err) => this.failAndClose(err));
           });
-          peer.on('error', () => {
-            if (this.readyState !== 3) {
-              this.readyState = 3;
-              if (this.onclose) this.onclose();
-            }
+          peer.on('error', (err) => {
+            this.failAndClose(err);
           });
         })
-        .catch(() => {
-          this.readyState = 3;
-          if (this.onclose) this.onclose();
+        .catch((err) => {
+          this.failAndClose(err);
         });
     }
 
@@ -266,9 +315,7 @@ window.WizBat = window.WizBat || {};
     }
 
     close() {
-      this.readyState = 3;
-      if (this.conn) try { this.conn.close(); } catch (_) {}
-      if (this.peer) try { this.peer.destroy(); } catch (_) {}
+      this.failAndClose();
     }
   }
 

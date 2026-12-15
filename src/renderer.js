@@ -37,8 +37,11 @@ window.WizBat = window.WizBat || {};
 
     resize() {
       this.isMobile = this.detectMobile();
-      const vw = Math.max(1, window.innerWidth || 960);
-      const vh = Math.max(1, window.innerHeight || 540);
+      const rotated = !!(this.canvas && this.canvas.classList.contains('rotated'));
+      const rawW = Math.max(1, window.innerWidth || 960);
+      const rawH = Math.max(1, window.innerHeight || 540);
+      const vw = rotated ? rawH : rawW;
+      const vh = rotated ? rawW : rawH;
       // Cap mobile backing resolution to <=960px wide at 1x DPR for smooth 60fps fill-rate
       const scale = this.isMobile
         ? Math.min(1, 960 / Math.max(vw, vh))

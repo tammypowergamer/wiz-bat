@@ -179,15 +179,17 @@ window.WizBat = window.WizBat || {};
       up = !up;
     }
 
-    // Format info for ECC-L (01) + Mask 0 (000) -> 15-bit precomputed with BCH + XOR 0x5412 = 0x77c4
+    // Format info for ECC-L (01) + Mask 0 (000) -> 15-bit BCH + XOR 0x5412 = 0x77c4
+    // Copy 1 (top-left): bits 14..0 clockwise from (8,0) to (0,8)
+    // Copy 2 (bottom-left & top-right): bits 14..8 bottom-up at col 8, bits 7..0 left-to-right at row 8
     const fmt = 0x77c4;
     for (let i = 0; i < 6; i++) setFunc(8, i, (fmt >>> (14 - i)) & 1);
     setFunc(8, 7, (fmt >>> 8) & 1);
     setFunc(8, 8, (fmt >>> 7) & 1);
     setFunc(7, 8, (fmt >>> 6) & 1);
     for (let i = 0; i < 6; i++) setFunc(5 - i, 8, (fmt >>> (5 - i)) & 1);
-    for (let i = 0; i < 8; i++) setFunc(8, size - 1 - i, (fmt >>> i) & 1);
-    for (let i = 0; i < 7; i++) setFunc(size - 7 + i, 8, (fmt >>> (14 - i)) & 1);
+    for (let i = 0; i < 7; i++) setFunc(size - 1 - i, 8, (fmt >>> (14 - i)) & 1);
+    for (let i = 0; i < 8; i++) setFunc(8, size - 8 + i, (fmt >>> (7 - i)) & 1);
 
     return { size, mod };
   }

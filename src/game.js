@@ -973,7 +973,12 @@ window.WizBat = window.WizBat || {};
           this.ui.phoneUrlText.textContent = 'Creating online P2P room...';
         }
         const bridge = new window.WizBat.PeerHostBridge(null, (roomCode) => {
-          const joinUrl = new URL('phone.html?room=' + roomCode, location.href).href;
+          const basePath = location.pathname.endsWith('.html')
+            ? location.pathname.replace(/[^/]+$/, '')
+            : location.pathname.endsWith('/')
+            ? location.pathname
+            : location.pathname + '/';
+          const joinUrl = `${location.origin}${basePath}phone.html?room=${roomCode}`;
           this.phoneJoinUrl = joinUrl;
           if (this.ui.phoneUrlText) {
             this.ui.phoneUrlText.textContent = `Room ${roomCode} • ${joinUrl}`;

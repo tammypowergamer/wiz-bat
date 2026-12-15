@@ -1643,6 +1643,41 @@ kbd {
   color: var(--text-dim);
 }
 
+/* Mobile-First Clean Landing & Responsive Phone Layout */
+body.mobile-landing #lobby-slots,
+body.mobile-landing .lobby-settings,
+body.mobile-landing .lobby-actions,
+body.mobile-landing #couch-join-bar,
+body.mobile-landing .controls-strip {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .lobby-card {
+    padding: 14px 14px;
+    gap: 12px;
+  }
+  .player-slots {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .controls-strip,
+  #couch-join-bar {
+    display: none;
+  }
+  #hud-topbar {
+    padding: 6px 8px 0;
+    gap: 6px;
+  }
+  #hud-center {
+    min-width: 110px;
+    padding: 4px 10px;
+  }
+  #hud-timer {
+    font-size: 18px;
+  }
+}
+
 .phone-badge {
   font-size: 12px;
   font-weight: 700;

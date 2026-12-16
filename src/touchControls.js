@@ -113,16 +113,25 @@ window.WizBat = window.WizBat || {};
 
     bindZones() {
       const inp = () => window.WizBat.input;
+      const isAppRotated = () => {
+        const appEl = document.getElementById('app');
+        return !!(appEl && appEl.classList.contains('rotated'));
+      };
+      const toLocalPt = (e) => (isAppRotated()
+        ? { x: e.clientY, y: (window.innerWidth || 0) - e.clientX }
+        : { x: e.clientX, y: e.clientY });
+
       this.moveZone.addEventListener('pointerdown', (e) => {
         if (!this.isAllowedPointer(e)) return;
         if (this.moveTouchId !== null) return;
         e.preventDefault();
         this.moveTouchId = e.pointerId;
         try { this.moveZone.setPointerCapture(e.pointerId); } catch (_) {}
-        this.moveOrigin = { x: e.clientX, y: e.clientY };
+        const pt = toLocalPt(e);
+        this.moveOrigin = pt;
         this.moveRing.style.display = 'block';
-        this.moveRing.style.left = e.clientX + 'px';
-        this.moveRing.style.top = e.clientY + 'px';
+        this.moveRing.style.left = pt.x + 'px';
+        this.moveRing.style.top = pt.y + 'px';
         this.moveDot.style.transform = 'translate(-50%, -50%)';
       });
 
@@ -130,8 +139,9 @@ window.WizBat = window.WizBat || {};
         if (e.pointerId !== this.moveTouchId || !inp()) return;
         e.preventDefault();
         const maxR = 46;
-        const dx = e.clientX - this.moveOrigin.x;
-        const dy = e.clientY - this.moveOrigin.y;
+        const pt = toLocalPt(e);
+        const dx = pt.x - this.moveOrigin.x;
+        const dy = pt.y - this.moveOrigin.y;
         const dist = Math.hypot(dx, dy) || 1;
         const clamped = Math.min(maxR, dist);
         const nx = (dx / dist) * (clamped / maxR);
@@ -166,7 +176,7 @@ window.WizBat = window.WizBat || {};
         e.preventDefault();
         this.aimTouchId = e.pointerId;
         try { this.aimZone.setPointerCapture(e.pointerId); } catch (_) {}
-        this.aimOrigin = { x: e.clientX, y: e.clientY };
+        this.aimOrigin = toLocalPt(e);
         this.aimDragged = false;
         if (inp()) {
           inp().setTouchHeld({ shootHeld: true, autoAim: true });
@@ -177,8 +187,9 @@ window.WizBat = window.WizBat || {};
       this.aimZone.addEventListener('pointermove', (e) => {
         if (e.pointerId !== this.aimTouchId || !inp()) return;
         e.preventDefault();
-        const dx = e.clientX - this.aimOrigin.x;
-        const dy = e.clientY - this.aimOrigin.y;
+        const pt = toLocalPt(e);
+        const dx = pt.x - this.aimOrigin.x;
+        const dy = pt.y - this.aimOrigin.y;
         if (Math.hypot(dx, dy) > 12) {
           this.aimDragged = true;
           inp().setTouchHeld({ aimAngle: Math.atan2(dy, dx), autoAim: false });

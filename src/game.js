@@ -226,6 +226,69 @@ window.WizBat = window.WizBat || {};
         });
       }
 
+      // Mobile Phone Solo top-bar controls: ↻ TURN, FULL, and 😈 Emote
+      const mobileRotateBtn = document.getElementById('btn-mobile-rotate');
+      const mobileFsBtn = document.getElementById('btn-mobile-fs');
+      const mobileEmoteBtn = document.getElementById('btn-mobile-emote');
+      const appRoot = document.getElementById('app');
+      const gameCanvas = document.getElementById('game-canvas');
+      if (mobileRotateBtn && appRoot && gameCanvas) {
+        const setSoloRotated = (rot) => {
+          appRoot.classList.toggle('rotated', rot);
+          gameCanvas.classList.toggle('rotated', rot);
+          mobileRotateBtn.textContent = rot ? '↺ TURN' : '↻ TURN';
+          if (this.renderer) this.renderer.resize();
+        };
+        mobileRotateBtn.addEventListener('click', () => {
+          setSoloRotated(!appRoot.classList.contains('rotated'));
+        });
+        window.addEventListener('resize', () => {
+          if (window.innerWidth > window.innerHeight && appRoot.classList.contains('rotated')) {
+            setSoloRotated(false);
+          }
+        });
+      }
+      if (mobileFsBtn) {
+        const reqFs = () => {
+          const el = document.documentElement;
+          const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (fn) { try { fn.call(el); } catch (_) {} }
+        };
+        mobileFsBtn.addEventListener('click', () => {
+          if (document.fullscreenElement) {
+            try { document.exitFullscreen(); } catch (_) {}
+          } else {
+            reqFs();
+          }
+        });
+        document.addEventListener('fullscreenchange', () => {
+          mobileFsBtn.textContent = document.fullscreenElement ? 'EXIT' : 'FULL';
+          if (this.renderer) this.renderer.resize();
+        });
+        if (window.__WIZBAT_PHONE_SOLO__) {
+          const autoFsOnce = () => {
+            if (!document.fullscreenElement) reqFs();
+            window.removeEventListener('pointerdown', autoFsOnce);
+          };
+          window.addEventListener('pointerdown', autoFsOnce, { passive: true });
+        }
+      }
+      if (mobileEmoteBtn) {
+        const emotes = ['😈', '🔥', '💀', '👑', '⚡', '🦇'];
+        let emoteIdx = 0;
+        mobileEmoteBtn.addEventListener('click', () => {
+          const p1 = this.players && this.players.find((p) => p.alive && !p.isBot);
+          if (p1) {
+            p1.emote = emotes[emoteIdx % emotes.length];
+            p1.emoteTimer = 2.0;
+            emoteIdx++;
+            if (window.WizBat.sound && window.WizBat.sound.playCraftClick) {
+              window.WizBat.sound.playCraftClick();
+            }
+          }
+        });
+      }
+
       this.ui.btnMute.addEventListener('click', () => {
         const muted = window.WizBat.sound.toggleMute();
         this.ui.btnMute.textContent = muted ? '🔇' : '🔊';

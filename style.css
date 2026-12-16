@@ -1733,17 +1733,16 @@ html.is-mobile-device .icon-btn {
   border-radius: 7px;
 }
 
-/* Compact Mobile HUD (fits cleanly in portrait & landscape without colliding with #top-controls) */
+/* Compact Mobile HUD (sits cleanly below #top-controls in BOTH portrait & landscape) */
 html.is-mobile-device #hud-topbar {
   padding: 36px 6px 0 6px;
   gap: 4px;
   align-items: stretch;
   flex-wrap: nowrap;
 }
-@media (min-width: 600px) {
-  html.is-mobile-device #hud-topbar {
-    padding: 4px 170px 0 6px;
-  }
+html.phone-solo-mode #btn-help,
+html.phone-solo-mode #btn-touch-toggle {
+  display: none !important;
 }
 html.is-mobile-device .hud-group {
   gap: 4px;
@@ -1874,6 +1873,34 @@ html.is-mobile-device .forge-player-panel button,
 html.is-mobile-device .forge-actions button {
   min-height: 38px;
   font-size: 12px;
+}
+
+.mobile-only-ctrl {
+  display: none;
+}
+html.is-mobile-device .mobile-only-ctrl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+html.is-mobile-device #btn-mobile-rotate {
+  border-color: rgba(168, 85, 247, 0.7);
+  background: rgba(126, 34, 206, 0.35);
+  color: #f3e8ff;
+}
+#app.rotated {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
 }
 
 /* Compact Mobile Sandbox Panel */

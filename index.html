@@ -62,7 +62,7 @@
       margin: auto;
     }
   </style>
-  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=8" />
+  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <div id="app">
@@ -140,6 +140,9 @@
 
     <!-- Top-right quick controls -->
     <div id="top-controls">
+      <button id="btn-mobile-rotate" class="icon-btn mobile-only-ctrl" title="Turn / Rotate Screen">↻ TURN</button>
+      <button id="btn-mobile-fs" class="icon-btn mobile-only-ctrl" title="Fullscreen">FULL</button>
+      <button id="btn-mobile-emote" class="icon-btn mobile-only-ctrl" title="Pop Bat Emote">😈</button>
       <button id="btn-touch-toggle" class="icon-btn" title="Toggle On-Screen Touch Controls">📱</button>
       <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)">🔊</button>
       <button id="btn-help" class="icon-btn" title="Controls & Wand Guide">?</button>
@@ -389,10 +392,10 @@
   <script src="src/wandEngine.js"></script>
   <script src="src/arenas.js"></script>
   <script src="src/input.js"></script>
-  <script src="src/touchControls.js"></script>
+  <script src="src/touchControls.js?v=9"></script>
   <script src="src/entities.js"></script>
   <script src="src/renderer.js?v=6"></script>
   <script src="src/forge.js"></script>
-  <script src="src/game.js?v=8"></script>
+  <script src="src/game.js?v=9"></script>
 </body>
 </html>

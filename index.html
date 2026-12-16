@@ -13,11 +13,6 @@
       if (window.__WIZBAT_OFFLINE__) return;
       var q = new URLSearchParams(location.search || '');
       var room = (q.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-      if (room || q.get('join') === '1') {
-        window.__WIZBAT_PHONE_MODE__ = true;
-        document.documentElement.style.background = '#07050f';
-        return;
-      }
       var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
       var uaMobile = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
       var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -27,8 +22,10 @@
       var minWin = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
       var isPhone = uaMobile || (coarse && !fine) || (touchPts && (minScreen <= 900 || minWin <= 680)) || ((window.innerWidth || 1280) <= 680);
       window.__WIZBAT_IS_PHONE__ = isPhone;
-      if (isPhone) {
-        document.documentElement.classList.add('is-mobile-device');
+      if (room || q.get('join') === '1' || (isPhone && q.get('desktop') !== '1')) {
+        window.__WIZBAT_PHONE_MODE__ = true;
+        document.documentElement.style.background = '#07050f';
+        return;
       }
     })();
   </script>
@@ -55,7 +52,7 @@
       margin: auto;
     }
   </style>
-  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=6" />
+  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="app">
@@ -386,6 +383,6 @@
   <script src="src/entities.js"></script>
   <script src="src/renderer.js?v=6"></script>
   <script src="src/forge.js"></script>
-  <script src="src/game.js?v=6"></script>
+  <script src="src/game.js?v=7"></script>
 </body>
 </html>

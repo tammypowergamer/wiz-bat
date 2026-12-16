@@ -21,11 +21,18 @@
       var minScreen = Math.min((window.screen && screen.width) || 1280, (window.screen && screen.height) || 720);
       var minWin = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
       var isPhone = uaMobile || (coarse && !fine) || (touchPts && (minScreen <= 900 || minWin <= 680)) || ((window.innerWidth || 1280) <= 680);
-      window.__WIZBAT_IS_PHONE__ = isPhone;
-      if (room || q.get('join') === '1' || (isPhone && q.get('desktop') !== '1')) {
+      var isSolo = q.get('solo') === '1';
+      window.__WIZBAT_IS_PHONE__ = isPhone || isSolo;
+      if (room || q.get('join') === '1' || (isPhone && !isSolo && q.get('desktop') !== '1')) {
         window.__WIZBAT_PHONE_MODE__ = true;
         document.documentElement.style.background = '#07050f';
         return;
+      }
+      if (isSolo) {
+        window.__WIZBAT_PHONE_SOLO__ = true;
+        document.documentElement.classList.add('is-mobile-device', 'phone-solo-mode');
+      } else if (isPhone) {
+        document.documentElement.classList.add('is-mobile-device');
       }
     })();
   </script>
@@ -46,13 +53,16 @@
     body.mobile-landing #mobile-join-banner {
       display: flex !important;
     }
+    html.phone-solo-mode #screen-lobby {
+      display: none !important;
+    }
     html.is-mobile-device:not(.force-desktop) .lobby-card,
     body.mobile-landing .lobby-card {
       max-width: 440px;
       margin: auto;
     }
   </style>
-  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=7" />
+  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -383,6 +393,6 @@
   <script src="src/entities.js"></script>
   <script src="src/renderer.js?v=6"></script>
   <script src="src/forge.js"></script>
-  <script src="src/game.js?v=7"></script>
+  <script src="src/game.js?v=8"></script>
 </body>
 </html>

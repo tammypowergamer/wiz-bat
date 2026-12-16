@@ -28,10 +28,13 @@ window.WizBat = window.WizBat || {};
     }
 
     detectMobile() {
+      if (typeof window !== 'undefined' && window.__WIZBAT_IS_PHONE__) return true;
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
       const coarse = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       const fine = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches);
       const touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
-      const smallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 640;
+      const smallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 680;
       return (coarse && !fine) || (smallScreen && touchPts);
     }
 
@@ -323,8 +326,74 @@ window.WizBat = window.WizBat || {};
 
       ctx.restore();
 
+      if (this.isMobile && game.camera && game.camera.zoom > 1.12 && !game.isPhoneClient && game.state === 'PLAYING') {
+        this.drawRadarArrows(ctx, game, cw, ch, baseScale);
+      }
+
       if (game.roundStartCountdown > 0) {
         this.drawStartCountdownOverlay(ctx, cw, ch, game.roundStartCountdown, game.roundNumber || 1);
+      }
+    }
+
+    drawRadarArrows(ctx, game, cw, ch, baseScale) {
+      const players = game.players || [];
+      if (players.length === 0) return;
+      const focus = players.find((p) => p.alive && !p.isBot) || players.find((p) => p.alive);
+      if (!focus) return;
+      const cam = game.camera;
+      const totalScale = baseScale * cam.zoom;
+      const padX = 28;
+      const padY = 44;
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+
+      const drawMarker = (wx, wy, col, label) => {
+        const sx = (wx - cam.x) * totalScale + cx;
+        const sy = (wy - cam.y) * totalScale + cy;
+        if (sx >= padX && sx <= cw - padX && sy >= padY && sy <= ch - padY) return;
+        const dx = sx - cx;
+        const dy = sy - cy;
+        const maxRx = Math.max(20, cx - padX);
+        const maxRy = Math.max(20, cy - padY);
+        const scale = Math.min(
+          Math.abs(dx) > 0.01 ? maxRx / Math.abs(dx) : Infinity,
+          Math.abs(dy) > 0.01 ? maxRy / Math.abs(dy) : Infinity
+        );
+        const ax = cx + dx * scale;
+        const ay = cy + dy * scale;
+        const ang = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-8, -8);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-8, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (label) {
+          ctx.rotate(-ang);
+          ctx.font = '800 9.5px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(label, 0, -12);
+        }
+        ctx.restore();
+      };
+
+      for (const pl of players) {
+        if (!pl.alive || pl.id === focus.id) continue;
+        drawMarker(pl.x, pl.y, pl.color || '#f43f5e', pl.isBot ? 'BOT' : 'P' + (pl.id + 1));
+      }
+      const groundWands = game.groundWands || [];
+      for (const gw of groundWands) {
+        drawMarker(gw.x, gw.y, '#fbbf24', '★');
       }
     }
 

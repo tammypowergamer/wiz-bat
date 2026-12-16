@@ -325,10 +325,10 @@ window.WizBat = window.WizBat || {};
     let html = await htmlRes.text();
     const cssRes = await fetch('style.css', { cache: 'no-store' });
     const css = await cssRes.text();
-    html = html.replace(/<link\s+rel="stylesheet"\s+href="style\.css"\s*\/?>/i, `<style>\n${css}\n</style>`);
+    html = html.replace(/<link\b[^>]*href="style\.css(?:\?[^"]*)?"[^>]*>/i, `<style>\n${css}\n</style>`);
     html = html.replace(/<link\s+rel="manifest"[^>]*>/i, '');
     html = html.replace(/<\/head>/i, `<script>window.__WIZBAT_OFFLINE__ = true;<\/script>\n</head>`);
-    const matches = [...html.matchAll(/<script\s+src="(src\/[a-zA-Z0-9_-]+\.js)"\s*><\/script>/gi)];
+    const matches = [...html.matchAll(/<script\s+src="(src\/[a-zA-Z0-9_-]+\.js)(?:\?[^"]*)?"\s*><\/script>/gi)];
     for (const m of matches) {
       const jsRes = await fetch(m[1], { cache: 'no-store' });
       const js = (await jsRes.text()).replace(/<\/script>/gi, '<\\/script>');

@@ -314,19 +314,31 @@ window.WizBat = window.WizBat || {};
       const mobileSoloBtn = document.getElementById('btn-mobile-quick-solo');
       const staySoloBtn = document.getElementById('btn-stay-solo');
       if (mobileBanner && !window.__WIZBAT_OFFLINE__) {
-        const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-        const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
-        const touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
-        const narrowPhone = Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 680;
-        const isPhoneLike = (coarse && !fine) || (touchPts && narrowPhone) || (window.innerWidth <= 680);
-        if (isPhoneLike) {
-          mobileBanner.classList.remove('hidden');
-          mobileBanner.style.display = 'flex';
-          document.body.classList.add('mobile-landing');
-        } else {
-          mobileBanner.style.display = 'none';
-          document.body.classList.remove('mobile-landing');
-        }
+        const detectPhone = () => {
+          if (window.__WIZBAT_IS_PHONE__) return true;
+          const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+          if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+          const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+          const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+          const touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+          const narrowPhone = Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 680;
+          return (coarse && !fine) || (touchPts && narrowPhone) || (window.innerWidth <= 680);
+        };
+        const applyMobileLanding = () => {
+          if (document.documentElement.classList.contains('force-desktop')) return;
+          if (detectPhone()) {
+            document.documentElement.classList.add('is-mobile-device');
+            mobileBanner.classList.remove('hidden');
+            mobileBanner.style.display = 'flex';
+            document.body.classList.add('mobile-landing');
+          } else {
+            document.documentElement.classList.remove('is-mobile-device');
+            mobileBanner.style.display = 'none';
+            document.body.classList.remove('mobile-landing');
+          }
+        };
+        applyMobileLanding();
+        window.addEventListener('resize', applyMobileLanding);
         const goJoin = () => {
           const code = roomInput ? roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
           location.href = code ? `?room=${encodeURIComponent(code)}` : '?join=1';
@@ -339,16 +351,19 @@ window.WizBat = window.WizBat || {};
         }
         if (mobileSoloBtn) {
           mobileSoloBtn.addEventListener('click', () => {
-            document.body.classList.remove('mobile-landing');
             this.lobbySlots[0].mode = 'kb1';
             this.lobbySlots[1].mode = 'bot';
             this.lobbySlots[2].mode = 'bot';
             this.lobbySlots[3].mode = 'bot';
+            if (this.touch && typeof this.touch.setEnabled === 'function') {
+              this.touch.setEnabled(true);
+            }
             this.startMatch();
           });
         }
         if (staySoloBtn) {
           staySoloBtn.addEventListener('click', () => {
+            document.documentElement.classList.add('force-desktop');
             document.body.classList.remove('mobile-landing');
             mobileBanner.style.display = 'none';
           });
@@ -1657,22 +1672,44 @@ window.WizBat = window.WizBat || {};
       const alive = this.players.filter((p) => p.alive);
       if (alive.length === 0) return;
 
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const p of alive) {
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x);
-        minY = Math.min(minY, p.y);
-        maxY = Math.max(maxY, p.y);
+      let targetZoom = 1.0;
+      let targetX = WORLD_W * 0.5;
+      let targetY = WORLD_H * 0.5;
+
+      const isPhoneFollow = !!(this.isMobile || window.__WIZBAT_IS_PHONE__);
+      const localHuman = isPhoneFollow ? (alive.find((p) => !p.isBot) || alive[0]) : null;
+
+      if (isPhoneFollow && localHuman) {
+        // Personal smooth follow-cam for phones: keeps your bat large & readable,
+        // gently pulling back as enemies get closer.
+        let nearestDist = 900;
+        for (const p of alive) {
+          if (p.id === localHuman.id) continue;
+          const d = Math.hypot(p.x - localHuman.x, p.y - localHuman.y);
+          if (d < nearestDist) nearestDist = d;
+        }
+        const closeFactor = Math.max(0, Math.min(1, (nearestDist - 180) / 560));
+        targetZoom = 1.48 + closeFactor * 0.44;
+        targetX = localHuman.x + (localHuman.vx || 0) * 0.14;
+        targetY = localHuman.y + (localHuman.vy || 0) * 0.08 - 18;
+      } else {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of alive) {
+          minX = Math.min(minX, p.x);
+          maxX = Math.max(maxX, p.x);
+          minY = Math.min(minY, p.y);
+          maxY = Math.max(maxY, p.y);
+        }
+
+        const padX = 420;
+        const padY = 270;
+        const spanX = Math.max(920, maxX - minX + padX * 2);
+        const spanY = Math.max(540, maxY - minY + padY * 2);
+
+        targetZoom = Math.max(1.0, Math.min(1.85, Math.min(WORLD_W / spanX, WORLD_H / spanY)));
+        targetX = (minX + maxX) * 0.5;
+        targetY = (minY + maxY) * 0.5;
       }
-
-      const padX = 420;
-      const padY = 270;
-      const spanX = Math.max(920, maxX - minX + padX * 2);
-      const spanY = Math.max(540, maxY - minY + padY * 2);
-
-      const targetZoom = Math.max(1.0, Math.min(1.85, Math.min(WORLD_W / spanX, WORLD_H / spanY)));
-      let targetX = (minX + maxX) * 0.5;
-      let targetY = (minY + maxY) * 0.5;
 
       const halfViewW = (WORLD_W * 0.5) / targetZoom;
       const halfViewH = (WORLD_H * 0.5) / targetZoom;
@@ -4297,7 +4334,7 @@ window.WizBat = window.WizBat || {};
     const oldCss = document.getElementById('main-stylesheet');
     const phoneCss = document.createElement('link');
     phoneCss.rel = 'stylesheet';
-    phoneCss.href = 'phone.css';
+    phoneCss.href = 'phone.css?v=6';
     document.head.appendChild(phoneCss);
     if (oldCss) oldCss.disabled = true;
 
@@ -4317,7 +4354,7 @@ window.WizBat = window.WizBat || {};
       return;
     }
     const s = document.createElement('script');
-    s.src = 'src/phoneClient.js';
+    s.src = 'src/phoneClient.js?v=6';
     s.onload = loadClient;
     s.onerror = () => {
       document.body.innerHTML = '<div style="color:#fda4af;padding:24px;font-family:system-ui">Failed to load Phone Mode (src/phoneClient.js). Please refresh.</div>';

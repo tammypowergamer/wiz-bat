@@ -4334,7 +4334,7 @@ window.WizBat = window.WizBat || {};
     const oldCss = document.getElementById('main-stylesheet');
     const phoneCss = document.createElement('link');
     phoneCss.rel = 'stylesheet';
-    phoneCss.href = 'phone.css?v=6';
+    phoneCss.href = 'phone.css?v=7';
     document.head.appendChild(phoneCss);
     if (oldCss) oldCss.disabled = true;
 
@@ -4354,7 +4354,7 @@ window.WizBat = window.WizBat || {};
       return;
     }
     const s = document.createElement('script');
-    s.src = 'src/phoneClient.js?v=6';
+    s.src = 'src/phoneClient.js?v=7';
     s.onload = loadClient;
     s.onerror = () => {
       document.body.innerHTML = '<div style="color:#fda4af;padding:24px;font-family:system-ui">Failed to load Phone Mode (src/phoneClient.js). Please refresh.</div>';

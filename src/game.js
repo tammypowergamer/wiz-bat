@@ -355,11 +355,25 @@ window.WizBat = window.WizBat || {};
             this.lobbySlots[1].mode = 'bot';
             this.lobbySlots[2].mode = 'bot';
             this.lobbySlots[3].mode = 'bot';
-            if (this.touch && typeof this.touch.setEnabled === 'function') {
-              this.touch.setEnabled(true);
+            if (window.WizBat.touchControls) {
+              window.WizBat.touchControls.forced = true;
+              window.WizBat.touchControls.syncState();
             }
             this.startMatch();
           });
+        }
+        if (window.__WIZBAT_PHONE_SOLO__) {
+          setTimeout(() => {
+            this.lobbySlots[0].mode = 'kb1';
+            this.lobbySlots[1].mode = 'bot';
+            this.lobbySlots[2].mode = 'bot';
+            this.lobbySlots[3].mode = 'bot';
+            if (window.WizBat.touchControls) {
+              window.WizBat.touchControls.forced = true;
+              window.WizBat.touchControls.syncState();
+            }
+            this.startMatch();
+          }, 0);
         }
         if (staySoloBtn) {
           staySoloBtn.addEventListener('click', () => {
@@ -550,6 +564,10 @@ window.WizBat = window.WizBat || {};
     }
 
     returnToLobby() {
+      if (window.__WIZBAT_PHONE_SOLO__) {
+        location.href = './?join=1';
+        return;
+      }
       this.state = 'LOBBY';
       window.WizBat.forge.close();
       this.ui.victory.classList.add('hidden');
@@ -4334,7 +4352,7 @@ window.WizBat = window.WizBat || {};
     const oldCss = document.getElementById('main-stylesheet');
     const phoneCss = document.createElement('link');
     phoneCss.rel = 'stylesheet';
-    phoneCss.href = 'phone.css?v=7';
+    phoneCss.href = 'phone.css?v=8';
     document.head.appendChild(phoneCss);
     if (oldCss) oldCss.disabled = true;
 
@@ -4354,7 +4372,7 @@ window.WizBat = window.WizBat || {};
       return;
     }
     const s = document.createElement('script');
-    s.src = 'src/phoneClient.js?v=7';
+    s.src = 'src/phoneClient.js?v=8';
     s.onload = loadClient;
     s.onerror = () => {
       document.body.innerHTML = '<div style="color:#fda4af;padding:24px;font-family:system-ui">Failed to load Phone Mode (src/phoneClient.js). Please refresh.</div>';

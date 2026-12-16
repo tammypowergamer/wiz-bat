@@ -16,10 +16,46 @@
       if (room || q.get('join') === '1') {
         window.__WIZBAT_PHONE_MODE__ = true;
         document.documentElement.style.background = '#07050f';
+        return;
+      }
+      var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      var uaMobile = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      var fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+      var touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+      var minScreen = Math.min((window.screen && screen.width) || 1280, (window.screen && screen.height) || 720);
+      var minWin = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
+      var isPhone = uaMobile || (coarse && !fine) || (touchPts && (minScreen <= 900 || minWin <= 680)) || ((window.innerWidth || 1280) <= 680);
+      window.__WIZBAT_IS_PHONE__ = isPhone;
+      if (isPhone) {
+        document.documentElement.classList.add('is-mobile-device');
       }
     })();
   </script>
-  <link id="main-stylesheet" rel="stylesheet" href="style.css" />
+  <style id="mobile-landing-critical">
+    html.is-mobile-device:not(.force-desktop) #lobby-slots,
+    html.is-mobile-device:not(.force-desktop) .lobby-settings,
+    html.is-mobile-device:not(.force-desktop) .lobby-actions,
+    html.is-mobile-device:not(.force-desktop) #couch-join-bar,
+    html.is-mobile-device:not(.force-desktop) .controls-strip,
+    body.mobile-landing #lobby-slots,
+    body.mobile-landing .lobby-settings,
+    body.mobile-landing .lobby-actions,
+    body.mobile-landing #couch-join-bar,
+    body.mobile-landing .controls-strip {
+      display: none !important;
+    }
+    html.is-mobile-device:not(.force-desktop) #mobile-join-banner,
+    body.mobile-landing #mobile-join-banner {
+      display: flex !important;
+    }
+    html.is-mobile-device:not(.force-desktop) .lobby-card,
+    body.mobile-landing .lobby-card {
+      max-width: 440px;
+      margin: auto;
+    }
+  </style>
+  <link id="main-stylesheet" rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="app">
@@ -115,7 +151,7 @@
         <div id="mobile-join-banner" class="hidden" style="background:rgba(14,116,144,0.22);border:1.5px solid #38bdf8;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;">
           <div style="font-size:14px;font-weight:900;color:#7dd3fc;">📱 MOBILE PLAY — JOIN A HOST OR PLAY SOLO</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;">
-            <input id="phone-room-code-input" type="text" maxlength="6" placeholder="4-Letter Room (e.g. DB8V)" style="width:185px;text-transform:uppercase;text-align:center;font-weight:900;letter-spacing:2px;background:#070a14;border:1.5px solid #38bdf8;border-radius:10px;color:#fff;padding:9px 10px;font-size:15px;" />
+            <input id="phone-room-code-input" type="text" maxlength="6" placeholder="ROOM CODE" style="width:190px;max-width:100%;text-transform:uppercase;text-align:center;font-weight:900;letter-spacing:2px;background:#070a14;border:1.5px solid #38bdf8;border-radius:10px;color:#fff;padding:10px 12px;font-size:15px;" />
             <button id="btn-join-room-code" type="button" class="primary-btn" style="padding:9px 16px;font-size:13.5px;">🔗 JOIN HOST ROOM</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;">
@@ -340,7 +376,7 @@
   <!-- Scripts loaded in dependency order so index.html works over file:// and http:// -->
   <script src="src/crashLog.js"></script>
   <script src="src/qr.js"></script>
-  <script src="src/p2pNet.js"></script>
+  <script src="src/p2pNet.js?v=6"></script>
   <script src="src/audio.js"></script>
   <script src="src/spells.js"></script>
   <script src="src/wandEngine.js"></script>
@@ -348,8 +384,8 @@
   <script src="src/input.js"></script>
   <script src="src/touchControls.js"></script>
   <script src="src/entities.js"></script>
-  <script src="src/renderer.js"></script>
+  <script src="src/renderer.js?v=6"></script>
   <script src="src/forge.js"></script>
-  <script src="src/game.js"></script>
+  <script src="src/game.js?v=6"></script>
 </body>
 </html>

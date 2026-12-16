@@ -1692,6 +1692,196 @@ body.mobile-landing .controls-strip {
   }
 }
 
+/* Full Mobile App Experience (Portrait AND Landscape phones via html.is-mobile-device) */
+html.is-mobile-device .overlay-screen {
+  padding: 44px 8px 10px;
+  align-items: flex-start;
+}
+html.is-mobile-device .lobby-card,
+html.is-mobile-device .modal-card,
+html.is-mobile-device .victory-card {
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100dvh - 54px);
+  padding: 12px;
+  gap: 10px;
+  border-radius: 14px;
+}
+html.is-mobile-device .game-title {
+  font-size: 34px;
+  letter-spacing: 3px;
+}
+html.is-mobile-device .title-badge {
+  font-size: 10px;
+  padding: 3px 8px;
+}
+html.is-mobile-device .subtitle {
+  font-size: 12px;
+}
+html.is-mobile-device .controls-strip {
+  display: none !important;
+}
+html.is-mobile-device #top-controls {
+  top: 4px;
+  right: 6px;
+  gap: 4px;
+}
+html.is-mobile-device .icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+/* Compact Mobile HUD (fits cleanly in portrait & landscape without colliding with #top-controls) */
+html.is-mobile-device #hud-topbar {
+  padding: 36px 6px 0 6px;
+  gap: 4px;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+@media (min-width: 600px) {
+  html.is-mobile-device #hud-topbar {
+    padding: 4px 170px 0 6px;
+  }
+}
+html.is-mobile-device .hud-group {
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex: 1 1 0;
+  min-width: 0;
+}
+html.is-mobile-device .hud-player-card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 140px;
+  padding: 3px 5px;
+  border-radius: 8px;
+  gap: 2px;
+}
+html.is-mobile-device .hud-p-name {
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.is-mobile-device .hud-p-score,
+html.is-mobile-device .hud-p-crowns {
+  font-size: 9px;
+}
+html.is-mobile-device .hud-wand-line {
+  display: none;
+}
+html.is-mobile-device .hud-bar {
+  height: 5px;
+}
+html.is-mobile-device #hud-center {
+  flex: 0 0 auto;
+  min-width: 68px;
+  padding: 3px 7px;
+  border-radius: 9px;
+}
+html.is-mobile-device #hud-round-label {
+  font-size: 8.5px;
+}
+html.is-mobile-device #hud-timer {
+  font-size: 14px;
+  line-height: 1.05;
+}
+html.is-mobile-device #hud-arena-name {
+  display: none;
+}
+html.is-mobile-device #kill-feed {
+  top: 76px;
+  font-size: 11px;
+}
+
+/* Touch-Friendly Mobile Forge Layout (Portrait & Landscape, zero horizontal overflow) */
+html.is-mobile-device #screen-forge {
+  padding: 38px 6px 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+html.is-mobile-device .forge-wrapper {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  padding: 10px;
+  gap: 8px;
+  border-radius: 14px;
+  overflow-x: hidden;
+}
+html.is-mobile-device .forge-header {
+  gap: 6px;
+  padding-bottom: 6px;
+  flex-wrap: wrap;
+}
+html.is-mobile-device .forge-kicker {
+  font-size: 9.5px;
+}
+html.is-mobile-device .forge-title {
+  font-size: 16px;
+}
+html.is-mobile-device .forge-hint {
+  display: none;
+}
+html.is-mobile-device .forge-timer-box {
+  padding: 4px 10px;
+  min-width: 84px;
+}
+html.is-mobile-device .forge-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+html.is-mobile-device .forge-player-panel {
+  padding: 10px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+html.is-mobile-device .forge-p-header,
+html.is-mobile-device .forge-p-actions,
+html.is-mobile-device .forge-slots-row,
+html.is-mobile-device .forge-actions,
+html.is-mobile-device .forge-chat-bar {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+html.is-mobile-device .forge-arena-wrap {
+  height: 76px;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+html.is-mobile-device .forge-arena-wrap canvas {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html.is-mobile-device .forge-offer-grid,
+html.is-mobile-device .forge-draft-grid,
+html.is-mobile-device .forge-choices {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+  gap: 8px;
+  max-width: 100%;
+}
+html.is-mobile-device .forge-player-panel button,
+html.is-mobile-device .forge-actions button {
+  min-height: 38px;
+  font-size: 12px;
+}
+
+/* Compact Mobile Sandbox Panel */
+html.is-mobile-device #sandbox-panel {
+  max-width: calc(100vw - 16px);
+  font-size: 11px;
+}
+
 .phone-badge {
   font-size: 12px;
   font-weight: 700;
